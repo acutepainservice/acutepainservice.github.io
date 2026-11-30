@@ -145,13 +145,14 @@
       nextAttemptAt:0
     };
 
+    if((await all()).some(x=>x.recordKey===op.recordKey&&(x.state==='conflict'||x.state==='failed')))throw new Error('Resolve the existing sync issue for this patient before saving again.');
     // WRITE-AHEAD: durable local persistence happens before visible UI change.
     await put(op);
-    await removeSuperseded(op.coalesceKey,op.operationId);
+    // Preserve each clinical transition and its original base snapshot.
 
     if(state.config&&typeof state.config.onApply==='function')state.config.onApply(op);
     await announce({reason:'queued'});
-    schedule(0);
+    schedule(250);
     return op;
   }
 
@@ -184,16 +185,18 @@
     if(!token)throw new Error('APS session is not available.');
     const payload={
       action:'batchSync',
+      protocol:34,
       token,
       operations:ops.map(x=>({
         operationId:x.operationId,
         kind:x.kind,
         recordKey:x.recordKey,
         payload:x.payload,
+        base:x.before,
         createdAt:x.createdAt
       }))
     };
-    const res=await fetch(state.config.apiUrl,{
+    const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),45000);let res;try{res=await fetch(state.config.apiUrl,{signal:controller.signal,
       method:'POST',
       redirect:'follow',
       headers:{'Content-Type':'text/plain;charset=utf-8'},
@@ -201,7 +204,7 @@
       cache:'no-store',
       credentials:'omit',
       keepalive:!!keepalive
-    });
+    });}finally{clearTimeout(timer);}
     if(!res.ok)throw new Error('APS sync HTTP '+res.status);
     let out;
     try{out=await res.json()}catch(e){throw new Error('APS sync returned an unreadable response.')}
@@ -222,7 +225,7 @@
 
       if(r.ok){
         await remove(op.operationId);
-        if(state.config&&typeof state.config.onConfirmed==='function')state.config.onConfirmed(op,r.result||r);
+        if(state.config&&typeof state.config.onConfirmed==='function')state.config.onConfirmed(op,{...(r.result||r),_duplicateAck:!!r.duplicate});
         continue;
       }
 
@@ -253,27 +256,26 @@
   }
 
   async function flush(options={}){
+    if(global.navigator.locks){return global.navigator.locks.request('aps-rounds-write-queue',{ifAvailable:true},lock=>lock?flushCore(options):schedule(1000));}
+    return flushCore(options);
+  }
+  async function flushCore(options={}){
     if(!state.configured||state.syncing||!navigator.onLine||!getToken()){
       await announce({reason:'blocked'});
       return;
     }
 
-    let items=(await all()).filter(x=>
-      (x.state==='pending'||x.state==='sending') &&
-      (!x.nextAttemptAt||x.nextAttemptAt<=Date.now())
-    );
-    if(!items.length){await announce({reason:'empty'});return}
-    items=items.slice(0,MAX_BATCH);
-
     state.syncing=true;
+    let items;
+    try{items=selectEligible(await all());}catch(e){state.syncing=false;schedule(2000);return;}
+    if(!items.length){state.syncing=false;await announce({reason:'empty'});await scheduleNext();return;}
+    try{
     await announce({reason:'sync-start'});
-    const ids=items.map(x=>x.operationId);
     for(const x of items){
       x.state='sending';x.attempts=(x.attempts||0)+1;x.lastAttemptAt=nowIso();
       await put(x);
     }
 
-    try{
       const out=await sendBatch(items,{keepalive:!!options.keepalive});
       await applyResponse(items,out);
       state.retryMs=1200;
@@ -293,25 +295,21 @@
       state.syncing=false;
       await announce({reason:'sync-finish'});
       if(!options.keepalive){
-        const s=await stats();
-        if(s.pending)schedule(250);
+        await scheduleNext();
       }
     }
   }
 
   async function bestEffortFlush(){
-    if(!state.configured||!navigator.onLine||state.syncing||!getToken())return;
-    const items=(await all()).filter(x=>x.state==='pending').slice(0,MAX_BATCH);
-    if(!items.length)return;
-    // Never clear queue entries on unload. The response may not reach JS even
-    // when Apps Script applied the operation. Stable IDs make the next retry safe.
-    try{await sendBatch(items,{keepalive:true})}catch(e){}
-  }
+  // Pending operations remain durable; resume on visibility/reconnect/login.
+  // Do not send an unacknowledged parallel keepalive request.
+  return;
+}
 
   async function retryAll(){
     const items=await all();
     for(const x of items){
-      if(x.state!=='conflict'){
+      if(x.state==='pending'){
         x.state='pending';x.nextAttemptAt=0;x.lastError='';
         await put(x);
       }
@@ -322,7 +320,7 @@
 
   async function replayPending(){
     const items=await all();
-    const applicable=items.filter(x=>x.state==='pending'||x.state==='sending'||x.state==='failed'||x.state==='conflict');
+    const blocked=new Set(items.filter(x=>x.state==='conflict'||x.state==='failed').map(x=>x.recordKey));const applicable=items.filter(x=>!blocked.has(x.recordKey)&&(x.state==='pending'||x.state==='sending'));
     if(state.config&&typeof state.config.onReplay==='function')state.config.onReplay(applicable);
     return applicable;
   }
@@ -347,6 +345,13 @@
     return removed;
   }
 
+  function firstPerRecord(items){const seen=new Set();return items.filter(x=>{if(seen.has(x.recordKey))return false;seen.add(x.recordKey);return true;});}
+  function selectEligible(items){return firstPerRecord(items).filter(x=>(x.state==='pending'||x.state==='sending')&&(!x.nextAttemptAt||x.nextAttemptAt<=Date.now())).slice(0,MAX_BATCH);}
+  async function scheduleNext(){
+    if(!getToken()||!navigator.onLine)return;
+    const heads=firstPerRecord(await all()).filter(x=>x.state==='pending'||x.state==='sending');
+    if(heads.length)schedule(Math.max(250,Math.min(...heads.map(x=>(x.nextAttemptAt||0)-Date.now()))));
+  }
   function schedule(ms=0){
     clearTimeout(state.timer);
     state.timer=setTimeout(()=>flush(),Math.max(0,ms));
@@ -365,7 +370,7 @@
       global.addEventListener('pagehide',()=>bestEffortFlush());
     }
     state.configured=true;
-    setTimeout(()=>retryAll(),120);
+    setTimeout(()=>schedule(120),120);
     announce({reason:'configured'});
     return api;
   }

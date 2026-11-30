@@ -65,9 +65,12 @@ function saveScroll(view=currentViewName()){S.scrollPositions[view]=window.scrol
 function restoreScroll(view){requestAnimationFrame(()=>window.scrollTo({top:S.scrollPositions[view]||0,behavior:'instant'}))}
 function saveWardState(){sessionStorage.setItem('apsWardOpen',JSON.stringify(S.wardOpen))}
 const TODAY_SESSION_CACHE='apsTodayCacheV138';
+let pullHashes=Object.create(null),pullDate='',pullBaseline=new Map(),pullInFlight=null,pullGeneration=0,pullEpoch=0,protocolReady=false;
+function invalidatePull(){pullGeneration++;pullHashes=Object.create(null);pullDate='';pullBaseline.clear();}
+function resetPullSession(){pullEpoch++;protocolReady=false;invalidatePull();}
 function cacheTodaySession(){
   try{
-    if(!S.today?.length)return;
+    if(!Array.isArray(S.today))return;
     sessionStorage.setItem(TODAY_SESSION_CACHE,JSON.stringify({
       date:localDateKey(),patients:S.today,docUrl:S.docUrl,lastLoad:S.lastLoad
     }));
@@ -76,7 +79,7 @@ function cacheTodaySession(){
 function hydrateTodaySession(){
   try{
     const x=JSON.parse(sessionStorage.getItem(TODAY_SESSION_CACHE)||'null');
-    if(!x||x.date!==localDateKey()||!Array.isArray(x.patients)||!x.patients.length)return false;
+    if(!x||x.date!==localDateKey()||!Array.isArray(x.patients))return false;
     S.today=x.patients.sort(patientSort);S.docUrl=x.docUrl||'';S.lastLoad=+x.lastLoad||0;
     $('#openDocBtn').disabled=!S.docUrl;
     $('#updatedAt').textContent='Cached '+new Date(S.lastLoad||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
@@ -146,6 +149,8 @@ function revertOptimisticOp(op){
   syncCacheAndRender();return true;
 }
 function onSyncConfirmed(op,result){
+  pullGeneration++;
+  if(result?._duplicateAck){const p=localPatientByKey(op.recordKey);if(p&&p._syncOperationId===op.operationId){p._syncPending=false;p._syncOperationId='';p._syncError='Refresh required';}$('#updatedAt').textContent='Refresh required';syncCacheAndRender();if(S.token)setTimeout(()=>loadToday({background:true,preserveScroll:true}),100);return;}
   const p=localPatientByKey(op.recordKey);
   // Never allow an older acknowledgement to overwrite a newer optimistic edit.
   if(p&&p._syncOperationId===op.operationId){
@@ -157,47 +162,17 @@ function onSyncConfirmed(op,result){
   }
 }
 async function onSyncConflict(op,response){
+  pullGeneration++;
   const p=localPatientByKey(op.recordKey);
-  if(p&&p._syncOperationId!==op.operationId){await APSOptimisticSync.discard(op.operationId);return}
-  if(response?.conflictType==='duplicate-rn'){
-    revertOptimisticOp(op);
-    const r=response.result||{},d=(r.duplicates||[]).map(x=>`${x.name||'Patient'} (${x.ward||'ward unknown'})`).join(', ');
-    const rn=op.payload?.patient?.rn||'';
-    const ok=await askConfirm({title:'RN already active in APS',message:`Another active APS patient has RN ${rn}${d?' — '+d:''}. Save this RN anyway?`,ok:'Save anyway',cancel:'Cancel',danger:true});
-    await APSOptimisticSync.discard(op.operationId);
-    if(ok){
-      const cur=localPatientByKey(op.recordKey);
-      await APSOptimisticSync.enqueue({
-        kind:'editPatientDetails',recordKey:op.recordKey,
-        payload:{patient:op.payload.patient,confirmDuplicate:true},
-        before:syncBeforeSnapshot(cur),coalesceKey:'details:'+op.recordKey
-      });
-      toast('Patient details updated locally · syncing','success',1500);
-    }
-  }
+  if(p)p._syncError='Conflict — review pending changes';
+  syncCacheAndRender();
+  toast('Patient change requires review. Open the sync badge.','error',3000);
 }
 async function onSyncPermanentError(op,err){
-  const recordGone=!!err?.recordGone||err?.code==='record-not-found'||/patient record could not be found|record could not be found/i.test(String(err?.message||''));
-  if(recordGone){
-    const key=String(op?.recordKey||'');
-    await APSOptimisticSync.discardForRecord(key);
-    const i=S.today.findIndex(p=>String(p._key)===key);
-    if(i>=0)S.today.splice(i,1);
-    if(S.current&&String(S.current._key)===key){
-      S.current=null;S.patientOriginal=null;S.editOriginal=null;
-      if($('#patientDialog')?.open){
-        replaceOverlayWithViewState();
-        $('#patientDialog').close();
-      }
-    }
-    hideSaveError();
-    syncCacheAndRender();
-    toast('Patient no longer exists in the master list and was removed from this device.','success',2600);
-    return;
-  }
-  const reverted=revertOptimisticOp(op);
-  showSaveError(`Change not synced — ${err.message}`,()=>APSOptimisticSync.retryAll());
-  if(reverted)toast('Master Sheet rejected a pending change; local view restored.','error',2600);
+  pullGeneration++;
+  const p=localPatientByKey(op.recordKey);if(p)p._syncError='Not synced — review required';
+  syncCacheAndRender();
+  toast('Pending change not accepted. Open the sync badge to review.','error',3000);
 }
 let syncBadgeTimer=null;
 function renderSyncState(s){
@@ -220,27 +195,27 @@ function setupOptimisticSync(){
   if(!window.APSOptimisticSync)return;
   if(!S.syncConfigured){
     APSOptimisticSync.configure({
-      apiUrl:S.apiUrl,getToken:()=>S.token,
-      onApply:op=>applyOptimisticOp(op),
-      onReplay:ops=>{ops.forEach(op=>applyOptimisticOp(op,{render:false}));syncCacheAndRender()},
+      apiUrl:S.apiUrl,getToken:()=>protocolReady?S.token:'',
+      onApply:op=>{pullGeneration++;applyOptimisticOp(op)},
+      onReplay:ops=>{ops.filter(op=>op.state==='pending'||op.state==='sending').forEach(op=>applyOptimisticOp(op,{render:false}));syncCacheAndRender()},
       onConfirmed:onSyncConfirmed,onConflict:onSyncConflict,onError:onSyncPermanentError,
       onAuthExpired:()=>{if(S.token){toast('Session expired — pending changes are kept safely for retry after login.','error',2600);lockApp()}},
       onStateChange:renderSyncState
     });
     S.syncConfigured=true;
-  }else APSOptimisticSync.retryAll();
+  }
 }
 async function replayPendingOps(){
   if(!S.syncConfigured||!window.APSOptimisticSync)return;
   try{await APSOptimisticSync.replayPending()}catch(e){}
 }
-async function queuePatientSave(p,status,remark){
+async function queuePatientSave(p,status,remark,base=null){
   if(!p)throw new Error('Patient is not available.');
   setupOptimisticSync();
   return APSOptimisticSync.enqueue({
     kind:'savePatient',recordKey:p._key,
     payload:{remark:String(remark??p.Remark??''),status},
-    before:syncBeforeSnapshot(p),coalesceKey:'save:'+p._key
+    before:syncBeforeSnapshot(base||p),coalesceKey:'save:'+p._key
   });
 }
 
@@ -253,10 +228,10 @@ async function api(action,data={}){
   catch(e){setConnection(false);throw new Error('Could not reach the APS backend. Check your internet connection and try again.');}
   let out;try{out=await res.json()}catch(e){throw new Error('The APS backend returned an unreadable response.');}
   if(!out.ok){if(/session expired/i.test(out.error||''))lockApp();throw new Error(out.error||'APS backend error');}
-  touchActivity();return out;
+  if(action!=='syncPull'&&action!=='today')touchActivity();return out;
 }
-function lockApp(){S.token='';sessionStorage.removeItem('apsToken');sessionStorage.removeItem(TODAY_SESSION_CACHE);$('#gate').classList.remove('hidden');$('#passwordInput').value='';setConnection(false);$('#syncBadge')?.classList.add('hidden')}
-async function login(){const password=$('#passwordInput').value;if(!password){toast('Enter the APS password');return}$('#loginBtn').disabled=true;try{const out=await fetch(S.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',password})}).then(r=>r.json());if(!out.ok)throw new Error(out.error||'Incorrect password');S.token=out.token;sessionStorage.setItem('apsToken',S.token);touchActivity();$('#gate').classList.add('hidden');setConnection(true);setupOptimisticSync();await loadToday();await replayPendingOps();}catch(e){toast(e.message,'error')}finally{$('#loginBtn').disabled=false}}
+function lockApp(){resetPullSession();S.today=[];S.current=null;S.patientBase=null;S.editBase=null;S.patientOriginal=null;S.editOriginal=null;$('#patientDialog')?.close();$('#todayContent').replaceChildren();S.token='';sessionStorage.removeItem('apsToken');sessionStorage.removeItem(TODAY_SESSION_CACHE);$('#gate').classList.remove('hidden');$('#passwordInput').value='';setConnection(false);$('#syncBadge')?.classList.add('hidden')}
+async function login(){const password=$('#passwordInput').value;if(!password){toast('Enter the APS password');return}$('#loginBtn').disabled=true;try{const out=await fetch(S.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',password})}).then(r=>r.json());if(!out.ok)throw new Error(out.error||'Incorrect password');S.token=out.token;sessionStorage.setItem('apsToken',S.token);touchActivity();$('#gate').classList.add('hidden');setConnection(true);setupOptimisticSync();await loadToday();}catch(e){toast(e.message,'error')}finally{$('#loginBtn').disabled=false}}
 
 function currentViewName(){const v=document.querySelector('.view.active');return v?v.id.replace(/^view/,''):'Today'}
 function routeHash(name){return '#'+String(name||'Today').toLowerCase()}
@@ -312,20 +287,44 @@ async function closePatientViaHistory(){
 
 async function loadToday({preserveScroll=false,force=false,background=false}={}){
   if(!S.token)return;
-  const y=window.scrollY;
+  if(pullInFlight){if(force)return pullInFlight.then(()=>loadToday({preserveScroll,force:true,background}));return pullInFlight;}
+  // Avoid changing data underlying an open clinical form during background polling.
+  if(background&&$('#patientDialog')?.open)return;
+  const y=window.scrollY,gen=pullGeneration,epoch=pullEpoch,token=S.token;
   if(!S.today.length&&!background)$('#todayContent').innerHTML='<div class="empty">Loading APS round…</div>';
-  try{
-    const out=await api('today',{bypassCache:!!force});
-    S.today=(out.patients||[]).sort(patientSort);S.docUrl=out.googleDocUrl||'';
-    $('#openDocBtn').disabled=!S.docUrl;S.lastLoad=Date.now();
-    $('#updatedAt').textContent='Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+(out.cached?' · cached':'');
-    $('#todayDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
-    populateModalityFilter();renderToday();cacheTodaySession();await replayPendingOps();
-    if(preserveScroll)requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'instant'}));
-  }catch(e){
-    if(!S.today.length)$('#todayContent').innerHTML='<div class="empty">'+esc(e.message)+'</div>';
-    if(!background)toast(e.message,'error',2600);
-  }
+  pullInFlight=(async()=>{
+    try{
+      const started=performance.now();
+      let out;
+      try{out=await api('syncPull',{protocol:34,date:pullDate,known:force?null:pullHashes,bypassCache:!!force});}
+      catch(e){if(!/unknown action/i.test(e.message))throw e;out=await api('today',{bypassCache:!!force});}
+      const ops=window.APSOptimisticSync?await APSOptimisticSync.list():[];
+      if(S.token!==token||pullEpoch!==epoch||gen!==pullGeneration){if(S.token===token&&pullEpoch===epoch)setTimeout(()=>loadToday({background:true,preserveScroll:true}),500);return;}
+      if(out.protocol===34){
+        if(out.mode==='full')pullBaseline=new Map();
+        else if(out.mode!=='delta'||out.date!==pullDate)throw new Error('Invalid sync baseline. Refresh again.');
+        (out.removed||[]).forEach(k=>{pullBaseline.delete(k);delete pullHashes[k];});
+        if(out.mode==='full')pullHashes=Object.create(null);
+        (out.patients||[]).forEach(p=>pullBaseline.set(p._key,p));
+        Object.assign(pullHashes,out.hashes||{});pullDate=out.date;
+      }else{protocolReady=false;toast('Backend upgrade required before pending changes can sync.','error',3000);invalidatePull();pullBaseline=new Map((out.patients||[]).map(p=>[p._key,p]));}
+      const unchanged=out.protocol===34&&out.mode==='delta'&&!(out.patients||[]).length&&!(out.removed||[]).length&&!ops.length&&!S.today.some(p=>p._syncPending||p._syncError);
+      if(!unchanged)S.today=Array.from(pullBaseline.values(),p=>({...p})).sort(patientSort);
+      S.docUrl=out.googleDocUrl||'';$('#openDocBtn').disabled=!S.docUrl;S.lastLoad=Date.now();
+      $('#updatedAt').textContent=(out.cached?'Cached ':'Updated ')+new Date(out.generatedAt||S.lastLoad).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+      $('#todayDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+      // Preserve unsynced registration/edit overlays, including while a response arrives.
+      const blocked=new Set(ops.filter(op=>op.state==='failed'||op.state==='conflict').map(op=>op.recordKey));
+      ops.filter(op=>!blocked.has(op.recordKey)&&(op.state==='pending'||op.state==='sending')).forEach(op=>applyOptimisticOp(op,{render:false}));
+      ops.filter(op=>blocked.has(op.recordKey)).forEach(op=>{const p=localPatientByKey(op.recordKey);if(p)p._syncError='Pending change requires review';});
+      if(!unchanged){populateModalityFilter();renderToday();}cacheTodaySession();
+      const wasReady=protocolReady;protocolReady=out.protocol===34;if(protocolReady&&!wasReady)APSOptimisticSync?.flush();
+      if(preserveScroll)requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'instant'}));
+      const ms=Math.round(performance.now()-started);
+      console.info('APS pull timing',{ms,serverMs:out.serverMs??null,mode:out.mode||'legacy',changed:(out.patients||[]).length,removed:(out.removed||[]).length});
+    }catch(e){invalidatePull();if(!S.today.length)$('#todayContent').innerHTML='<div class="empty">'+esc(e.message)+'</div>';if(!background)toast(e.message,'error',2600);}
+  })().finally(()=>{pullInFlight=null;});
+  return pullInFlight;
 }
 function populateModalityFilter(){const sel=$('#modalityFilter');const current=S.modalityFilter;const modes=[...new Set(S.today.filter(isActive).map(p=>String(p.Mode||'').trim()).filter(Boolean))].sort(natural);sel.innerHTML='<option value="">All modalities</option>'+modes.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('');if(modes.includes(current))sel.value=current;else S.modalityFilter=''}
 function dischargedToday(p){return !!p._dischargedToday}
@@ -368,7 +367,7 @@ function populatePatientDialog(p){
   const val=isDischarged(p)?'Discharged':'Continue review';
   document.querySelector(`input[name="detailStatus"][value="${val}"]`).checked=true;
   $('#cancelDischargeBtn').classList.toggle('hidden',!isDischarged(p));
-  S.patientOriginal={remark:p.Remark||'',status:val};updatePatientPager();
+  S.patientOriginal={remark:p.Remark||'',status:val};S.patientBase=syncBeforeSnapshot(p);updatePatientPager();
 }
 async function loadPatientDetail(key){
   const p=S.today.find(x=>x._key===key);if(!p)return null;if(p._detailLoaded)return p;
@@ -431,7 +430,7 @@ function populatePatientEditForm(p){
   setEditSelect('editMode','editModeOther',p.Mode||'');
   $('#editDateCommenced').value=dateInputValue(p['Date Commenced']);
   $('#editDoctorName').value=p["Doctor's name"]||'';
-  S.editOriginal=normalizedEditData();
+  S.editOriginal=normalizedEditData();S.editBase=syncBeforeSnapshot(p);
 }
 async function openPatientEdit(push=true){
   if(!S.current)return;
@@ -465,7 +464,7 @@ async function savePatientDetails(ev,{confirmDuplicate=false,identityConfirmed=f
     await APSOptimisticSync.enqueue({
       kind:'editPatientDetails',recordKey:old._key,
       payload:{patient:data,confirmDuplicate:!!confirmDuplicate},
-      before:syncBeforeSnapshot(old),coalesceKey:'details:'+old._key
+      before:syncBeforeSnapshot(S.editBase&&S.editBase._key===old._key?S.editBase:old),coalesceKey:'details:'+old._key
     });
     S.current=localPatientByKey(old._key)||S.current;S.editOriginal=null;
     toast('✓ Updated locally · syncing','success',1400);
@@ -507,7 +506,7 @@ async function saveCurrent(goNext){
   const seq=patientSequence(),idx=seq.findIndex(p=>p._key===oldKey),nextKey=goNext&&seq.length>1?seq[(idx+1)%seq.length]._key:null;
   $('#savePatientBtn').disabled=$('#saveNextBtn').disabled=$('#cancelDischargeBtn').disabled=true;
   try{
-    hideSaveError();await queuePatientSave(S.current,status,$('#detailRemark').value);
+    hideSaveError();await queuePatientSave(S.current,status,$('#detailRemark').value,S.patientBase&&S.patientBase._key===S.current._key?S.patientBase:null);
     S.current=localPatientByKey(oldKey)||S.current;
     S.patientOriginal={remark:S.current.Remark||'',status:isDischarged(S.current)?'Discharged':'Continue review'};
     toast('✓ Saved locally · syncing','success',1200);
@@ -525,7 +524,7 @@ async function cancelDischarge(){
   if(!S.current||!isDischarged(S.current))return;
   const ok=await askConfirm({title:'Cancel discharge?',message:`Return ${S.current.Name} to Continue review and keep the patient on the active APS list?`,ok:'Cancel discharge'});if(!ok)return;
   try{
-    await queuePatientSave(S.current,'Continue review',$('#detailRemark').value);
+    await queuePatientSave(S.current,'Continue review',$('#detailRemark').value,S.patientBase&&S.patientBase._key===S.current._key?S.patientBase:null);
     toast('✓ Discharge cancelled locally · syncing','success',1350);replaceOverlayWithViewState();$('#patientDialog').close();S.patientOriginal=null;
   }catch(e){showSaveError('Could not queue change — '+e.message,()=>cancelDischarge())}
 }
@@ -1028,7 +1027,7 @@ function checkSessionTimeout(){if(!S.token)return;const ms=(+S.settings.sessionT
 $('#loginBtn').onclick=login;$('#passwordInput').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 $$('.navbtn').forEach(b=>b.onclick=()=>showView(b.dataset.view));
 $('#refreshBtn').onclick=()=>loadToday({preserveScroll:true,force:true});
-$('#todaySearch').oninput=renderToday;
+let searchRenderTimer;$('#todaySearch').oninput=()=>{clearTimeout(searchRenderTimer);searchRenderTimer=setTimeout(renderToday,120)};
 $('#modalityFilter').onchange=e=>{S.modalityFilter=e.target.value;renderToday()};
 $$('#viewModeSeg button').forEach(b=>b.onclick=()=>{S.viewMode=b.dataset.mode;sessionStorage.setItem('apsCurrentViewModeV126',S.viewMode);renderToday()});
 $$('#roundFilterSeg button').forEach(b=>b.onclick=()=>{S.roundFilter=b.dataset.filter;$$('#roundFilterSeg button').forEach(x=>x.classList.toggle('active',x===b));renderToday()});
@@ -1041,13 +1040,22 @@ $$('[data-scale]').forEach(b=>b.onclick=()=>openScale(b.dataset.scale,true));$('
 $('#opSwitchCalc').onclick=calcOpioidSwitch;$('#omeAddRow').onclick=()=>addOmeRow();$('#omeCalc').onclick=calcTotalOme;$('#bmiCalc').onclick=calcBMI;$('#ibwCalc').onclick=calcIBW;$('#cgCalc').onclick=calcCG;$('#ckdCalc').onclick=calcCKDEPI;$('#pedCalc').onclick=calcPed;
 $('#medSearch').oninput=()=>{S.medVisibleLimit=30;renderMeds()};$('#medCategory').onchange=()=>{S.medVisibleLimit=30;renderMeds()};
 $('#retrySave').onclick=()=>{const fn=S.retryFn;hideSaveError();if(fn)fn()};
-$('#syncBadge').onclick=()=>{if(window.APSOptimisticSync){APSOptimisticSync.retryAll();toast('Retrying pending changes…','success',1200)}};
+$('#syncBadge').onclick=async()=>{
+  if(!window.APSOptimisticSync||!S.token||$('#confirmDialog')?.open)return;
+  const items=await APSOptimisticSync.list(),issue=items.find(x=>x.state==='conflict'||x.state==='failed');
+  if(!issue){await APSOptimisticSync.retryAll();toast('Retrying pending changes…','success',1200);return;}
+  const related=items.filter(x=>x.recordKey===issue.recordKey);
+  const describe=x=>x.kind==='savePatient'?`Status: ${x.payload.status} | Remark: ${x.payload.remark}`:JSON.stringify(x.payload.patient||{});
+  const message=`${issue.lastError||'Pending change requires review.'}\n\nPending changes (${related.length}): ${related.map(describe).join(' | ')}\n\nKeep these changes until you have reviewed the authoritative Sheet. Discard only if you have reconciled them manually; all pending changes for this record will be removed.`;
+  const ok=await askConfirm({title:'Review pending patient changes',message,ok:'Discard reconciled changes',cancel:'Keep pending changes',danger:true});
+  if(ok){await APSOptimisticSync.discardForRecord(issue.recordKey);invalidatePull();await loadToday({force:true,preserveScroll:true});}
+};
 $('#backToTop').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
 window.addEventListener('scroll',()=>{saveScroll();$('#backToTop').classList.toggle('show',window.scrollY>520)},{passive:true});
-window.addEventListener('online',()=>{setConnection(true);if(S.token){setupOptimisticSync();APSOptimisticSync?.retryAll();if(currentViewName()==='Today')setTimeout(()=>loadToday({preserveScroll:true,background:true}),450)}});window.addEventListener('offline',()=>setConnection(false));
+window.addEventListener('online',()=>{setConnection(true);if(S.token){setupOptimisticSync();if(currentViewName()==='Today')setTimeout(()=>loadToday({preserveScroll:true,background:true}),450)}});window.addEventListener('offline',()=>setConnection(false));
 ['pointerdown','keydown','touchstart'].forEach(ev=>window.addEventListener(ev,touchActivity,{passive:true}));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentViewName()==='Today'&&S.token&&Date.now()-S.lastLoad>15000)loadToday({preserveScroll:true,background:true})});
-window.addEventListener('pageshow',()=>{if(S.token&&currentViewName()==='Today'&&Date.now()-S.lastLoad>15000)loadToday({preserveScroll:true,background:true})});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentViewName()==='Today'&&S.token&&Date.now()-S.lastLoad>30000)loadToday({preserveScroll:true,background:true})});
+window.addEventListener('pageshow',()=>{if(S.token&&currentViewName()==='Today'&&Date.now()-S.lastLoad>30000)loadToday({preserveScroll:true,background:true})});
 
 window.addEventListener('popstate',async e=>{
   if($('#patientDialog').open&&(patientEditDirty()||patientDirty())&&!S.allowPop){
@@ -1084,6 +1092,7 @@ function bootstrap(){
   }
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
   setInterval(checkSessionTimeout,60000);
+  setInterval(()=>{if(S.token&&!document.hidden&&currentViewName()==='Today'&&!$('#patientDialog')?.open&&Date.now()-S.lastLoad>60000)loadToday({background:true,preserveScroll:true});},60000);
   window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(S.settings.theme==='system')applyTheme()});
 }
 bootstrap();
