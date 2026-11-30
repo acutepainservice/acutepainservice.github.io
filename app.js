@@ -230,7 +230,7 @@ async function api(action,data={}){
   if(!out.ok){if(/session expired/i.test(out.error||''))lockApp();throw new Error(out.error||'APS backend error');}
   if(action!=='syncPull'&&action!=='today')touchActivity();return out;
 }
-function lockApp(){resetPullSession();S.today=[];S.current=null;S.patientBase=null;S.editBase=null;S.patientOriginal=null;S.editOriginal=null;$('#patientDialog')?.close();$('#todayContent').replaceChildren();S.token='';sessionStorage.removeItem('apsToken');sessionStorage.removeItem(TODAY_SESSION_CACHE);$('#gate').classList.remove('hidden');$('#passwordInput').value='';setConnection(false);$('#syncBadge')?.classList.add('hidden')}
+function lockApp(){patientDialogEpoch++;hideSaveError();resetPullSession();S.today=[];S.current=null;S.patientBase=null;S.editBase=null;S.patientOriginal=null;S.editOriginal=null;$('#patientDialog')?.close();$('#todayContent').replaceChildren();S.token='';sessionStorage.removeItem('apsToken');sessionStorage.removeItem(TODAY_SESSION_CACHE);$('#gate').classList.remove('hidden');$('#passwordInput').value='';setConnection(false);$('#syncBadge')?.classList.add('hidden')}
 async function login(){const password=$('#passwordInput').value;if(!password){toast('Enter the APS password');return}$('#loginBtn').disabled=true;try{const out=await fetch(S.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',password})}).then(r=>r.json());if(!out.ok)throw new Error(out.error||'Incorrect password');S.token=out.token;sessionStorage.setItem('apsToken',S.token);touchActivity();$('#gate').classList.add('hidden');setConnection(true);setupOptimisticSync();await loadToday();}catch(e){toast(e.message,'error')}finally{$('#loginBtn').disabled=false}}
 
 function currentViewName(){const v=document.querySelector('.view.active');return v?v.id.replace(/^view/,''):'Today'}
@@ -279,7 +279,40 @@ async function cancelPatientEditViaHistory(){
   S.editOriginal=null;
   if(history.state?.aps&&history.state.type==='patientEdit')history.back();else showPatientDetailMode();
 }
+// Cancel/backdrop dismissals never enqueue, modify or delete a clinical operation.
+let patientDismissInFlight=false,patientDialogEpoch=0,patientCancelDischargeBusy=false;
+function patientSaveBusy(){return patientCancelDischargeBusy||$('#savePatientBtn').disabled||$('#saveNextBtn').disabled||$('#savePatientEditBtn').disabled;}
+async function dismissPatientToList(){
+  const dialog=$('#patientDialog');
+  if(!dialog.open||patientDismissInFlight||patientSaveBusy()||$('#confirmDialog').open)return;
+  patientDismissInFlight=true;
+  const epoch=patientDialogEpoch;
+  try{
+    if(!await confirmDiscardIfDirty()||!dialog.open||epoch!==patientDialogEpoch||patientSaveBusy())return;
+    const st=history.state;
+    S.patientOriginal=null;S.editOriginal=null;S.patientBase=null;S.editBase=null;S.current=null;
+    patientDialogEpoch++;hideSaveError();dialog.close();
+    // The detail editor is pushed on top of the patient route. Both routes are left.
+    if(st?.aps&&st.type==='patientEdit')history.go(-2);
+    else if(st?.aps&&st.type==='patient')history.back();
+    else replaceOverlayWithViewState();
+  }finally{patientDismissInFlight=false;}
+}
+function patientOutsidePoint(dialog,e){
+  if(e.target!==dialog)return false;
+  const r=dialog.getBoundingClientRect();
+  return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;
+}
+function bindPatientBackdrop(dialog){
+  let startedOutside=false,pointerId=null,ready=false;
+  dialog.addEventListener('pointerdown',e=>{ready=false;startedOutside=e.isPrimary&&e.button===0&&patientOutsidePoint(dialog,e);pointerId=startedOutside?e.pointerId:null;});
+  dialog.addEventListener('pointerup',e=>{ready=startedOutside&&pointerId===e.pointerId&&patientOutsidePoint(dialog,e);startedOutside=false;pointerId=null;});
+  dialog.addEventListener('click',e=>{const dismiss=ready&&patientOutsidePoint(dialog,e);ready=false;if(dismiss){e.preventDefault();dismissPatientToList();}});
+  dialog.addEventListener('pointercancel',()=>{startedOutside=false;pointerId=null;ready=false;});
+  dialog.addEventListener('close',()=>{startedOutside=false;pointerId=null;ready=false;});
+}
 async function closePatientViaHistory(){
+  if(patientSaveBusy()||patientDismissInFlight||$('#confirmDialog').open)return;
   if(patientEditMode())return cancelPatientEditViaHistory();
   if(!await confirmDiscardIfDirty())return;S.patientOriginal=null;S.editOriginal=null;
   if(history.state?.aps&&history.state.type==='patient')history.back();else if($('#patientDialog').open)$('#patientDialog').close()
@@ -372,7 +405,8 @@ function populatePatientDialog(p){
 async function loadPatientDetail(key){
   const p=S.today.find(x=>x._key===key);if(!p)return null;if(p._detailLoaded)return p;
   try{
-    const out=await api('patientDetail',{recordKey:key});
+    const token=S.token;const out=await api('patientDetail',{recordKey:key});
+    if(!token||S.token!==token)return null;
     const detail=out.patient||{};const current=S.today.find(x=>x._key===key);
     if(current){Object.assign(current,detail,{_detailLoaded:true});cacheTodaySession();}
     if(S.current?._key===key){
@@ -386,7 +420,7 @@ async function loadPatientDetail(key){
 }
 function openPatient(key,push=true){
   const p=S.today.find(x=>x._key===key);if(!p)return;
-  S.current=p;showPatientDetailMode();populatePatientDialog(p);
+  patientDialogEpoch++;S.current=p;showPatientDetailMode();populatePatientDialog(p);
   if(!$('#patientDialog').open)$('#patientDialog').showModal();
   if(push)history.pushState({aps:true,type:'patient',view:currentViewName(),key},'','#patient');
   loadPatientDetail(key);
@@ -434,7 +468,8 @@ function populatePatientEditForm(p){
 }
 async function openPatientEdit(push=true){
   if(!S.current)return;
-  const p=await loadPatientDetail(S.current._key);if(!p)return;
+  const key=S.current._key,epoch=patientDialogEpoch;
+  const p=await loadPatientDetail(key);if(!p||!$('#patientDialog').open||S.current?._key!==key||epoch!==patientDialogEpoch)return;
   S.current=S.today.find(x=>x._key===S.current._key)||p;
   populatePatientEditForm(S.current);
   $('#patientDetailView').classList.add('hidden');$('#editPatientForm').classList.remove('hidden');
@@ -524,9 +559,11 @@ async function cancelDischarge(){
   if(!S.current||!isDischarged(S.current))return;
   const ok=await askConfirm({title:'Cancel discharge?',message:`Return ${S.current.Name} to Continue review and keep the patient on the active APS list?`,ok:'Cancel discharge'});if(!ok)return;
   try{
+    patientCancelDischargeBusy=true;
     await queuePatientSave(S.current,'Continue review',$('#detailRemark').value,S.patientBase&&S.patientBase._key===S.current._key?S.patientBase:null);
     toast('✓ Discharge cancelled locally · syncing','success',1350);replaceOverlayWithViewState();$('#patientDialog').close();S.patientOriginal=null;
   }catch(e){showSaveError('Could not queue change — '+e.message,()=>cancelDischarge())}
+  finally{patientCancelDischargeBusy=false;}
 }
 
 async function registerPatient(ev){
@@ -1032,6 +1069,7 @@ $('#modalityFilter').onchange=e=>{S.modalityFilter=e.target.value;renderToday()}
 $$('#viewModeSeg button').forEach(b=>b.onclick=()=>{S.viewMode=b.dataset.mode;sessionStorage.setItem('apsCurrentViewModeV126',S.viewMode);renderToday()});
 $$('#roundFilterSeg button').forEach(b=>b.onclick=()=>{S.roundFilter=b.dataset.filter;$$('#roundFilterSeg button').forEach(x=>x.classList.toggle('active',x===b));renderToday()});
 $('#openDocBtn').onclick=()=>{if(S.docUrl)window.open(S.docUrl,'_blank','noopener')};
+$('#cancelPatientBtn')?.addEventListener('click',dismissPatientToList);bindPatientBackdrop($('#patientDialog'));
 $('#closePatient').onclick=closePatientViaHistory;$('#editPatientBtn').onclick=()=>openPatientEdit(true);$('#editPatientForm').onsubmit=savePatientDetails;$('#cancelPatientEditBtn').onclick=cancelPatientEditViaHistory;$('#savePatientBtn').onclick=()=>saveCurrent(false);$('#saveNextBtn').onclick=()=>saveCurrent(true);$('#cancelDischargeBtn').onclick=cancelDischarge;$('#prevPatientBtn').onclick=()=>movePatient(-1);$('#nextPatientBtn').onclick=()=>movePatient(1);
 $('#registrationForm').onsubmit=registerPatient;$('#registrationForm').addEventListener('reset',()=>setTimeout(()=>{['raceOther','wardOther','modeOther'].forEach(id=>{$('#'+id).classList.add('hidden');$('#'+id).required=false})},0));
 $('#settingsBtn').onclick=()=>openSettings(true);$('#closeSettings').onclick=closeSettingsViaHistory;$('#logoutBtn').onclick=async()=>{try{if(S.token)await api('logout')}catch(e){}replaceOverlayWithViewState();$('#settingsDialog').close();lockApp()};

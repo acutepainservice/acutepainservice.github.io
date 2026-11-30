@@ -1,5 +1,5 @@
-const SHELL_CACHE='aps-rounds-shell-v2.1.0-p34';
-const RUNTIME_CACHE='aps-rounds-runtime-v2.1.0-p34';
+const SHELL_CACHE='aps-rounds-shell-v2.2.0-p6';
+const RUNTIME_CACHE='aps-rounds-runtime-v2.2.0-p6';
 const SHELL=[
   './','./index.html','./app.css','./optimistic-sync.js','./app.js','./manifest.webmanifest',
   './icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./apple-touch-icon.png'
