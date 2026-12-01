@@ -1,53 +1,14 @@
-const SHELL_CACHE='aps-rounds-shell-v3.0.0-p8a';
-const RUNTIME_CACHE='aps-rounds-runtime-v3.0.0-p8a';
-const SHELL=[
-  './','./index.html','./app.css','./optimistic-sync.js','./app.js','./ra.js','./ra.css','./manifest.webmanifest',
-  './icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./apple-touch-icon.png'
-];
-
-self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(SHELL_CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));
-});
-
-self.addEventListener('activate',event=>{
-  event.waitUntil(
-    caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==SHELL_CACHE&&k!==RUNTIME_CACHE).map(k=>caches.delete(k))))
-      .then(()=>self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch',event=>{
-  const req=event.request;
-  if(req.method!=='GET')return; // Never cache patient/API POST requests.
-  const url=new URL(req.url);
-  if(url.origin!==self.location.origin)return;
-
-  if(url.pathname.endsWith('/medications.json')){
-    event.respondWith(
-      caches.open(RUNTIME_CACHE).then(async cache=>{
-        const hit=await cache.match(req);
-        if(hit)return hit;
-        const res=await fetch(req);
-        if(res.ok)cache.put(req,res.clone());
-        return res;
-      }).catch(()=>caches.match(req))
-    );
-    return;
-  }
-
-  if(req.mode==='navigate'){
-    event.respondWith(
-      fetch(req).then(res=>{
-        const clone=res.clone();caches.open(SHELL_CACHE).then(c=>c.put('./index.html',clone));return res;
-      }).catch(()=>caches.match('./index.html'))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(req).then(hit=>hit||fetch(req).then(res=>{
-      if(res.ok)caches.open(SHELL_CACHE).then(c=>c.put(req,res.clone()));
-      return res;
-    }))
-  );
+const SHELL_CACHE='aps-rounds-shell-v3.0.1-p8b1';
+const RUNTIME_CACHE='aps-rounds-runtime-v3.0.1-p8b1';
+const SHELL=['./','./index.html','./app.css','./optimistic-sync.js','./app.js','./ra.js','./ra.css','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./apple-touch-icon.png'];
+const staticPaths=new Set(SHELL.map(p=>new URL(p,self.registration.scope).pathname));
+const navPaths=new Set(['./','./index.html'].map(p=>new URL(p,self.registration.scope).pathname));
+self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL_CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('aps-rounds-')&&k!==SHELL_CACHE&&k!==RUNTIME_CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+async function store(cacheName,key,res){if(!res.ok||res.type==='opaque')return;try{const copy=res.clone();const cache=await caches.open(cacheName);await cache.put(key,copy);}catch(e){/* Network response remains usable; cache is best effort. */}}
+self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')return;const url=new URL(req.url);if(url.origin!==self.location.origin)return;
+  if(req.mode==='navigate'&&navPaths.has(url.pathname)){e.respondWith((async()=>{try{const res=await fetch(req);if(res.ok&&res.headers.get('content-type')?.includes('text/html'))await store(SHELL_CACHE,'./index.html',res);return res;}catch(err){return (await caches.match('./index.html'))||Response.error();}})());return;}
+  const meds=url.pathname===new URL('./medications.json',self.registration.scope).pathname;
+  if(!meds&&!staticPaths.has(url.pathname))return;
+  e.respondWith((async()=>{const cacheName=meds?RUNTIME_CACHE:SHELL_CACHE;const cache=await caches.open(cacheName).catch(()=>null);const hit=cache&&await cache.match(req).catch(()=>null);if(hit)return hit;const res=await fetch(req);await store(cacheName,req,res);return res;})());
 });

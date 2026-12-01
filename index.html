@@ -404,11 +404,20 @@
     <div class="card ra-panel">
       <div class="ra-heading"><div><h2>Regional Anaesthesia</h2><p class="muted">RA rounds and procedure follow-up</p></div><button class="btn secondary" id="raRefresh" type="button">Refresh</button></div>
       <div class="ra-metrics" aria-label="Regional Anaesthesia counts"><div><span>New</span><strong id="raNew">—</strong></div><div><span>Continue</span><strong id="raContinue">—</strong></div><div><span>Discharged (all records)</span><strong id="raDischarged">—</strong></div></div>
-      <div class="ra-tools"><button class="btn" id="raActive" type="button" aria-pressed="true">Active round</button><button class="btn secondary" id="raRecent" type="button" aria-pressed="false">Recent discharged</button><a class="btn secondary hidden" id="raRegistration" target="_blank" rel="noopener noreferrer">Register block ↗</a></div>
+      <div class="ra-tools"><button class="btn" id="raActive" type="button" aria-pressed="true">Active round</button><button class="btn secondary" id="raRecent" type="button" aria-pressed="false">Recent discharged</button><button class="btn secondary" id="raCensus" type="button" aria-pressed="false">Census</button><a class="btn secondary hidden" id="raRegistration" target="_blank" rel="noopener noreferrer">Register block ↗</a></div>
       <p class="muted" id="raRegistrationHelp"></p>
       <label class="ra-search"><span class="muted">Search current list</span><input type="search" id="raSearch" placeholder="Name, RN, ward or block" autocomplete="off"></label>
       <p class="ra-message" id="raMessage" role="status" aria-live="polite">Open RA to load the current list.</p>
       <div id="raList" class="ra-list"></div>
+      <section id="raCensusPanel" class="hidden ra-census" aria-label="RA procedure census">
+        <h3>Procedure census</h3><label class="ra-search"><span class="muted">Procedure year</span><select id="raCensusYear"></select></label>
+        <p class="muted">Counts are procedure records, not unique patients. Status reflects current recorded outcome. Region counts may overlap.</p>
+        <div id="raCensusMetrics" class="ra-metrics"></div>
+        <div id="raCensusChart" class="ra-census-chart"></div>
+        <div class="ra-census-table"><table><thead><tr><th>Month</th><th>Total</th><th>New</th><th>Continue</th><th>Discharged</th><th>Other</th></tr></thead><tbody id="raCensusRows"></tbody></table></div>
+        <p id="raCensusQuality" class="muted" role="status"></p>
+      </section>
+
     </div>
   </section>
 
