@@ -230,17 +230,18 @@ async function api(action,data={}){
   if(!out.ok){if(/session expired/i.test(out.error||''))lockApp();throw new Error(out.error||'APS backend error');}
   if(action!=='syncPull'&&action!=='today')touchActivity();return out;
 }
-function lockApp(){patientDialogEpoch++;hideSaveError();resetPullSession();S.today=[];S.current=null;S.patientBase=null;S.editBase=null;S.patientOriginal=null;S.editOriginal=null;$('#patientDialog')?.close();$('#todayContent').replaceChildren();S.token='';sessionStorage.removeItem('apsToken');sessionStorage.removeItem(TODAY_SESSION_CACHE);$('#gate').classList.remove('hidden');$('#passwordInput').value='';setConnection(false);$('#syncBadge')?.classList.add('hidden')}
-async function login(){const password=$('#passwordInput').value;if(!password){toast('Enter the APS password');return}$('#loginBtn').disabled=true;try{const out=await fetch(S.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',password})}).then(r=>r.json());if(!out.ok)throw new Error(out.error||'Incorrect password');S.token=out.token;sessionStorage.setItem('apsToken',S.token);touchActivity();$('#gate').classList.add('hidden');setConnection(true);setupOptimisticSync();await loadToday();}catch(e){toast(e.message,'error')}finally{$('#loginBtn').disabled=false}}
+function lockApp(){window.APSRA?.leave();patientDialogEpoch++;hideSaveError();resetPullSession();S.today=[];S.current=null;S.patientBase=null;S.editBase=null;S.patientOriginal=null;S.editOriginal=null;$('#patientDialog')?.close();$('#todayContent').replaceChildren();S.token='';sessionStorage.removeItem('apsToken');sessionStorage.removeItem(TODAY_SESSION_CACHE);$('#gate').classList.remove('hidden');$('#passwordInput').value='';setConnection(false);$('#syncBadge')?.classList.add('hidden')}
+async function login(){const password=$('#passwordInput').value;if(!password){toast('Enter the APS password');return}$('#loginBtn').disabled=true;try{const out=await fetch(S.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',password})}).then(r=>r.json());if(!out.ok)throw new Error(out.error||'Incorrect password');S.token=out.token;sessionStorage.setItem('apsToken',S.token);touchActivity();$('#gate').classList.add('hidden');showView('Today',{push:false,restore:false});history.replaceState({aps:true,type:'view',view:'Today'},'',routeHash('Today'));setConnection(true);setupOptimisticSync();await loadToday();}catch(e){toast(e.message,'error')}finally{$('#loginBtn').disabled=false}}
 
 function currentViewName(){const v=document.querySelector('.view.active');return v?v.id.replace(/^view/,''):'Today'}
 function routeHash(name){return '#'+String(name||'Today').toLowerCase()}
 function showView(name,{push=true,restore=true,refresh=false}={}){
   const target=$('#view'+name);if(!target)return;
-  const previous=currentViewName();if(previous!==name)saveScroll(previous);
+  const previous=currentViewName();if(previous==='RA'&&name!=='RA')window.APSRA?.leave();if(previous!==name)saveScroll(previous);
   $$('.view').forEach(v=>v.classList.remove('active'));target.classList.add('active');
   $$('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
-  $('#appTitle').textContent=name==='Today'?'APS Rounds':name;
+  $('#appTitle').textContent=name==='Today'?'APS Rounds':name==='RA'?'Regional Anaesthesia':name;
+  if(name==='RA'&&previous!==name)window.APSRA?.enter();
   if(name==='Meds')ensureMedsLoaded().then(()=>renderMeds()).catch(e=>{$('#medList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
   if(push&&(previous!==name||history.state?.type!=='view'))history.pushState({aps:true,type:'view',view:name},'',routeHash(name));
   if(restore)restoreScroll(name);
@@ -1096,6 +1097,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentVi
 window.addEventListener('pageshow',()=>{if(S.token&&currentViewName()==='Today'&&Date.now()-S.lastLoad>30000)loadToday({preserveScroll:true,background:true})});
 
 window.addEventListener('popstate',async e=>{
+  if(window.APSRA?.pop(e))return;
   if($('#patientDialog').open&&(patientEditDirty()||patientDirty())&&!S.allowPop){
     const editing=patientEditMode(),currentState={aps:true,type:editing?'patientEdit':'patient',view:currentViewName(),key:S.current?._key};
     history.pushState(currentState,'',editing?'#patient-edit':'#patient');

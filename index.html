@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>APS Rounds</title>
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="ra.css">
 
 </head>
 <body>
@@ -399,10 +400,23 @@
       <a href="https://kdigo.org/guidelines/ckd-evaluation-and-management/" target="_blank" rel="noopener"><b>KDIGO — CKD Evaluation & Management</b><span>Current CKD guideline and supporting material.</span></a>
     </div></details>
   </section>
+  <section id="viewRA" class="view">
+    <div class="card ra-panel">
+      <div class="ra-heading"><div><h2>Regional Anaesthesia</h2><p class="muted">RA rounds and procedure follow-up</p></div><button class="btn secondary" id="raRefresh" type="button">Refresh</button></div>
+      <div class="ra-metrics" aria-label="Regional Anaesthesia counts"><div><span>New</span><strong id="raNew">—</strong></div><div><span>Continue</span><strong id="raContinue">—</strong></div><div><span>Discharged (all records)</span><strong id="raDischarged">—</strong></div></div>
+      <div class="ra-tools"><button class="btn" id="raActive" type="button" aria-pressed="true">Active round</button><button class="btn secondary" id="raRecent" type="button" aria-pressed="false">Recent discharged</button><a class="btn secondary hidden" id="raRegistration" target="_blank" rel="noopener noreferrer">Register block ↗</a></div>
+      <p class="muted" id="raRegistrationHelp"></p>
+      <label class="ra-search"><span class="muted">Search current list</span><input type="search" id="raSearch" placeholder="Name, RN, ward or block" autocomplete="off"></label>
+      <p class="ra-message" id="raMessage" role="status" aria-live="polite">Open RA to load the current list.</p>
+      <div id="raList" class="ra-list"></div>
+    </div>
+  </section>
+
 </main>
 
 <nav class="bottomnav">
-  <button class="navbtn active" data-view="Today"><span class="ico">⌂</span>Today</button>
+  <button class="navbtn active" data-view="Today"><span class="ico">⌂</span>APS</button>
+  <button class="navbtn" data-view="RA"><span class="ico">RA</span>RA</button>
   <button class="navbtn" data-view="Tools"><span class="ico">⌁</span>Tools</button>
   <button class="navbtn nav-register" data-view="Register"><span class="ico">＋</span>Register</button>
   <button class="navbtn" data-view="Meds"><span class="ico">Rx</span>Meds</button>
@@ -458,6 +472,22 @@
   </div>
 </dialog>
 
+<dialog id="raDialog" aria-labelledby="raDialogTitle">
+  <div class="modalhead"><button class="iconbtn" type="button" id="raClose" aria-label="Close regional patient">←</button><h3 id="raDialogTitle">Regional Anaesthesia</h3><span id="raStatus" class="chip"></span></div>
+  <div class="modalbody">
+    <h2 id="raName"></h2><p class="muted" id="raMeta"></p>
+    <div class="ra-fields" id="raFields"></div>
+    <div class="field"><label>Previous remarks / intervention</label><div id="raPreviousRemark" class="ra-previous"></div></div>
+    <form id="raReviewForm" class="hidden">
+      <div class="field"><label for="raNote">New review note *</label><textarea id="raNote" rows="4" maxlength="4000" required></textarea></div>
+      <div class="field"><label for="raOutcome">Outcome</label><select id="raOutcome"><option>Continue Review</option><option>Discharged</option></select></div>
+      <p class="muted">Online save only. The new note is appended to previous remarks.</p>
+      <div class="form-actions"><button class="btn secondary" type="button" id="raCancel">Cancel</button><button class="btn" type="submit" id="raSave">Save review</button></div>
+    </form>
+    <p class="ra-message" id="raDetailMessage" role="status" aria-live="polite"></p>
+  </div>
+</dialog>
+
 <dialog id="settingsDialog">
   <div class="modalhead"><button class="iconbtn" id="closeSettings">←</button><h3>Settings</h3></div>
   <div class="modalbody settings-body">
@@ -483,6 +513,7 @@
 <div id="saveError" class="save-error hidden"><span id="saveErrorText">Not saved — connection problem</span><button id="retrySave">Retry</button></div>
 <div id="toast" class="toast"></div>
 <script src="optimistic-sync.js" defer></script>
+<script src="ra.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>
