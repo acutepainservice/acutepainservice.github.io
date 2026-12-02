@@ -415,7 +415,7 @@
     <p class="ra-message" id="raMessage" role="status" aria-live="polite">Open RA to load the current list.</p>
     <div id="raList" class="ra-list"></div>
     <section id="raCensusPanel" class="hidden ra-census" aria-label="RA block census">
-      <div class="census-title">REGIONAL ANAESTHESIA BLOCK CENSUS</div><div class="card census-panel"><label class="ra-search"><span class="muted">Procedure year</span><select id="raCensusYear"></select></label><div id="raCensusMetrics" class="round-metrics"></div><h3>Named blocks — annual total</h3><div id="raCensusChart"></div></div>
+      <div class="census-title">REGIONAL ANAESTHESIA BLOCK CENSUS</div><div class="card census-panel"><label class="ra-search"><span class="muted">Procedure year</span><select id="raCensusYear"></select></label><div id="raCensusMetrics" class="round-metrics"></div><h3>Monthly procedure cases</h3><div id="raMonthlyTrend"></div><h3>Named blocks — annual total</h3><div id="raCensusChart"></div></div>
       <div class="card census-panel ra-monthly-panel"><h3>Monthly block breakdown</h3><p class="muted small">Procedure records, not unique patients or confirmed individual injections. Combined blocks may contribute to several rows.</p><div id="raCensusRows"></div><p id="raCensusQuality" class="muted small" role="status"></p></div>
     </section>
   </section>
@@ -489,11 +489,11 @@
 <dialog id="raDialog" aria-labelledby="raDialogTitle">
   <div class="modalhead"><button class="iconbtn" type="button" id="raClose" aria-label="Close regional patient">←</button><h3 id="raDialogTitle">Regional Anaesthesia</h3><span id="raStatus" class="chip"></span></div>
   <div class="modalbody">
-    <h2 id="raName"></h2><p class="muted" id="raMeta"></p>
+    <div class="detail-head patient-detail-head"><div class="detail-head-copy"><h2 id="raName"></h2><div class="muted" id="raMeta"></div></div></div>
     <p class="ra-message" id="raDetailMessage" role="status" aria-live="polite"></p>
-    <div class="ra-fields" id="raFields"></div>
+    <div class="ra-fields detail-box" id="raFields"></div>
     <div class="field"><label>Previous remarks / intervention</label><div id="raPreviousRemark" class="ra-previous"></div></div>
-    <details id="raFullDetails" class="ra-full-details hidden"><summary id="raFullSummary">Full procedure details</summary><div class="ra-fields" id="raFullFields"></div></details>
+    <details id="raFullDetails" class="ra-full-details hidden"><summary id="raFullSummary">Full procedure details</summary><div class="ra-fields detail-box" id="raFullFields"></div></details>
     <form id="raReviewForm" class="hidden">
       <div class="field"><label for="raNote">New review note *</label><textarea id="raNote" rows="4" maxlength="4000" required></textarea></div>
       <div class="field"><label for="raOutcome">Outcome</label><select id="raOutcome"><option>Continue Review</option><option>Discharged</option></select></div>

@@ -237,7 +237,7 @@ function currentViewName(){const v=document.querySelector('.view.active');return
 function routeHash(name){return '#'+String(name||'Today').toLowerCase()}
 function showView(name,{push=true,restore=true,refresh=false}={}){
   const target=$('#view'+name);if(!target)return;
-  const previous=currentViewName();if(previous==='RA'&&name!=='RA')window.APSRA?.leave();if(previous!==name)saveScroll(previous);
+  const previous=currentViewName();if(previous==='RA'&&name!=='RA'&&window.APSRA?.suspend?.()===false)return;if(previous!==name)saveScroll(previous);
   $$('.view').forEach(v=>v.classList.remove('active'));target.classList.add('active');
   $$('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
   $('#appTitle').textContent=name==='Today'?'APS Rounds':name==='RA'?'Regional Anaesthesia':name;
