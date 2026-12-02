@@ -15,7 +15,7 @@
 #viewRA .ra-compact-row,#viewRA .ra-compact-card{width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;white-space:normal}
 #viewRA .ra-card-copy{min-width:0;overflow-wrap:anywhere}
 #viewRA .ra-card-copy .n,#viewRA .ra-card-copy .m{white-space:normal;overflow-wrap:anywhere}
-#viewRA .ra-card-copy .n,#viewRA .ra-card-copy .patient-name{font-size:13px!important;line-height:1.25}
+
 #viewRA .ra-block-line{font-size:11px;line-height:1.3;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
 #viewRA .ra-status-chip{align-self:start;max-width:100px;white-space:normal;text-align:center;font-size:10px!important;font-weight:700}
 #viewRA .ra-new{color:var(--primary);background:var(--primary2)}
@@ -29,3 +29,21 @@
 #raDialog #raDetailMessage{margin:6px 0}
 #raDialog .ra-previous{max-height:180px}
 @media(max-width:520px){#viewRA .ra-toolbar .filter-row{flex-wrap:wrap;overflow:visible}#viewRA .ra-toolbar .segment{max-width:100%;overflow-x:auto}#viewRA .ra-status-chip{max-width:78px}}
+
+/* Reuse existing APS classes; no changes to global patient styling. */
+#viewRA .ra-round-state{display:grid;gap:3px;justify-items:end;align-self:start}
+#viewRA .ra-round-state .chip{white-space:normal;text-align:center}
+#viewRA .ra-round-state .list-review-state{white-space:nowrap}
+#viewRA .ra-block-line{font-size:10.5px;line-height:1.2}
+#viewRA .ra-census .round-metrics{margin:8px 0 14px}
+#viewRA .ra-block-bar .label{white-space:normal;overflow-wrap:anywhere}
+#viewRA .ra-monthly-panel,.aps-annual-census .ra-monthly-panel{margin-top:10px}
+.ra-wide-table{overflow-x:auto;max-width:100%;margin:8px 0 12px}
+.ra-wide-table table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+.ra-wide-table th,.ra-wide-table td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:right}
+.ra-wide-table th:first-child{text-align:left;position:sticky;left:0;background:var(--surface);max-width:180px;white-space:normal;overflow-wrap:anywhere}
+.ra-wide-table thead th{font-weight:750;color:var(--muted)}
+.ra-register-menu{position:fixed;z-index:1000;padding:8px;border:1px solid var(--line);background:var(--surface);border-radius:12px;box-shadow:var(--shadow);display:grid;gap:6px}
+.ra-register-menu.hidden{display:none!important}.ra-register-menu .btn{text-align:center;text-decoration:none}.ra-register-menu [aria-disabled=true]{opacity:.55;cursor:not-allowed}
+#viewRA .hidden{display:none!important}.aps-annual-census .aps-annual-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:520px){.aps-annual-census .aps-annual-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}

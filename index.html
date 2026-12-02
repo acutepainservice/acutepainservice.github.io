@@ -403,25 +403,21 @@
   <section id="viewRA" class="view">
     <div class="card pad today-dashboard ra-dashboard">
       <div class="today-dash-head"><div><div class="eyebrow">RA ROUNDS</div><h2>Regional Anaesthesia</h2></div><button class="btn secondary compact-btn" id="raRefresh" type="button">Refresh</button></div>
-      <div class="round-metrics ra-round-metrics" aria-label="Regional Anaesthesia counts"><div><strong id="raActiveTotal">—</strong><span>Active records</span></div><div><strong id="raNew">—</strong><span>New</span></div><div><strong id="raContinue">—</strong><span>Continue</span></div><div><strong id="raWardCount">—</strong><span>Active wards</span></div></div>
-      <p class="ra-total-discharge">Discharged (all records): <strong id="raDischarged">—</strong></p>
+      <div class="round-metrics ra-round-metrics"><div><strong id="raActiveTotal">—</strong><span>Active Patients</span></div><div><strong id="raNew">—</strong><span>New</span></div><div><strong id="raContinue">—</strong><span>Continue</span></div><div><strong id="raWardCount">—</strong><span>Active Wards</span></div></div>
+      <div class="progressbar"><div id="raProgressFill" style="width:0%"></div></div><div class="progress-foot"><span id="raProgressPct">0%</span><span id="raProgressText">0 of 0 completed</span></div>
+      <p class="ra-total-discharge">Audit-confirmed discharges today: <strong id="raDischarged">—</strong></p>
     </div>
     <div class="toolbar today-toolbar ra-toolbar">
-      <div class="filter-row"><div class="segment" aria-label="RA record view"><button id="raActive" class="active" type="button" aria-pressed="true">Active round</button><button id="raRecent" type="button" aria-pressed="false">Recent discharged</button><button id="raCensus" type="button" aria-pressed="false">Census</button></div><a class="btn secondary compact-btn hidden" id="raRegistration" target="_blank" rel="noopener noreferrer">Register block ↗</a></div>
-      <p class="muted" id="raRegistrationHelp"></p>
-      <div id="raListToolbar"><div class="filter-row"><div class="segment" id="raStatusFilter" aria-label="RA status filter"><button type="button" class="active" data-ra-status="all" aria-pressed="true">All active</button><button type="button" data-ra-status="New Patient" aria-pressed="false">New</button><button type="button" data-ra-status="Continue Review" aria-pressed="false">Continue</button></div><select id="raWardFilter" class="compact-select" aria-label="Filter by ward"><option value="">All wards</option></select></div>
-      <div class="view-search-row"><div class="segment" aria-label="RA list layout"><button type="button" id="raListMode" class="active" aria-pressed="true">List</button><button type="button" id="raCardMode" aria-pressed="false">Cards</button></div><label class="searchbox"><span>⌕</span><input type="search" id="raSearch" aria-label="Search RA records" placeholder="Name, RN, ward or block" autocomplete="off"></label></div><div id="raVisibleCount" class="muted small"></div></div>
+      <div class="filter-row"><div class="segment" id="raStatusFilter" aria-label="RA daily round filter"><button type="button" class="active" data-ra-status="all" aria-pressed="true">All</button><button type="button" data-ra-status="active" aria-pressed="false">Active</button><button type="button" data-ra-status="pending" aria-pressed="false">Pending</button><button type="button" data-ra-status="done" aria-pressed="false">Done</button><button type="button" data-ra-status="discharged" aria-pressed="false">Discharged today</button></div><select id="raWardFilter" class="compact-select" aria-label="Filter by ward"><option value="">All wards</option></select></div>
+      <div class="view-search-row"><div class="segment" aria-label="RA list layout"><button type="button" id="raListMode" class="active" aria-pressed="true">List</button><button type="button" id="raCardMode" aria-pressed="false">Cards</button><button type="button" id="raCensus" aria-pressed="false">Census</button></div><label class="searchbox"><span>⌕</span><input type="search" id="raSearch" aria-label="Search RA records" placeholder="Name, RN, ward or block" autocomplete="off"></label></div>
+      <div id="raVisibleCount" class="muted small"></div>
     </div>
     <p class="ra-message" id="raMessage" role="status" aria-live="polite">Open RA to load the current list.</p>
     <div id="raList" class="ra-list"></div>
-      <section id="raCensusPanel" class="hidden ra-census" aria-label="RA procedure census">
-        <h3>Procedure census</h3><label class="ra-search"><span class="muted">Procedure year</span><select id="raCensusYear"></select></label>
-        <p class="muted">Counts are procedure records, not unique patients. Status reflects current recorded outcome. Region counts may overlap.</p>
-        <div id="raCensusMetrics" class="ra-metrics"></div>
-        <div id="raCensusChart" class="ra-census-chart"></div>
-        <div class="ra-census-table"><table><thead><tr><th>Month</th><th>Total</th><th>New</th><th>Continue</th><th>Discharged</th><th>Other</th></tr></thead><tbody id="raCensusRows"></tbody></table></div>
-        <p id="raCensusQuality" class="muted" role="status"></p>
-      </section>
+    <section id="raCensusPanel" class="hidden ra-census" aria-label="RA block census">
+      <div class="census-title">REGIONAL ANAESTHESIA BLOCK CENSUS</div><div class="card census-panel"><label class="ra-search"><span class="muted">Procedure year</span><select id="raCensusYear"></select></label><div id="raCensusMetrics" class="round-metrics"></div><h3>Named blocks — annual total</h3><div id="raCensusChart"></div></div>
+      <div class="card census-panel ra-monthly-panel"><h3>Monthly block breakdown</h3><p class="muted small">Procedure records, not unique patients or confirmed individual injections. Combined blocks may contribute to several rows.</p><div id="raCensusRows"></div><p id="raCensusQuality" class="muted small" role="status"></p></div>
+    </section>
   </section>
 
 </main>
@@ -434,6 +430,12 @@
   <button class="navbtn" data-view="Meds"><span class="ico">Rx</span>Meds</button>
   <button class="navbtn" data-view="About"><span class="ico">ⓘ</span>About</button>
 </nav>
+<div id="registrationChoice" class="ra-register-menu hidden" aria-label="Choose registration service">
+  <button type="button" class="btn secondary" id="registerAPSChoice">Register APS patient</button>
+  <a class="btn secondary" id="registerRAChoice" target="_blank" rel="noopener noreferrer" aria-disabled="true">Register RA patient ↗</a>
+  <div class="muted small" id="registerChoiceNote" role="status">Loading registration link…</div>
+</div>
+
 
 <dialog id="patientDialog">
   <div class="modalhead"><button class="iconbtn" id="closePatient">←</button><h3 id="patientDialogTitle">Patient</h3><span id="detailRoundChip" class="chip"></span></div>
