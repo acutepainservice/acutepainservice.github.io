@@ -171,9 +171,9 @@ html[data-theme="dark"] .med-toolbar select{background:var(--surface);color:var(
 .filter-row::-webkit-scrollbar{height:5px}
 .filter-row::-webkit-scrollbar-track{background:transparent}
 .filter-row::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 35%,transparent);border-radius:999px}
-#roundFilterSeg,#viewModeSeg{flex-wrap:nowrap;white-space:nowrap;padding:2px;gap:1px;border-radius:9px}
-#roundFilterSeg button,#viewModeSeg button{padding:5px 8px;border-radius:7px;font-size:10.25px;line-height:1;min-height:28px;white-space:nowrap}
-#viewModeSeg{margin-top:1px}
+:is(#roundFilterSeg,#raStatusFilter),:is(#viewModeSeg,#raViewModeSeg){flex-wrap:nowrap;white-space:nowrap;padding:2px;gap:1px;border-radius:9px}
+:is(#roundFilterSeg,#raStatusFilter) button,:is(#viewModeSeg,#raViewModeSeg) button{padding:5px 8px;border-radius:7px;font-size:10.25px;line-height:1;min-height:28px;white-space:nowrap}
+:is(#viewModeSeg,#raViewModeSeg){margin-top:1px}
 .compact-select{height:31px;min-height:31px;font-size:10.5px;padding:0 7px;border-radius:8px}
 
 /* Denser ward and patient presentation */
@@ -237,8 +237,8 @@ html[data-theme="dark"] .med-toolbar select{background:var(--surface);color:var(
 .patient-pager #nextPatientBtn,.patient-pager #prevPatientBtn{justify-self:auto}
 
 @media(max-width:520px){
-  #roundFilterSeg button,#viewModeSeg button{padding:4px 6px;font-size:9px;min-height:25px;border-radius:6px}
-  #roundFilterSeg,#viewModeSeg{padding:1.5px;border-radius:8px}
+  :is(#roundFilterSeg,#raStatusFilter) button,:is(#viewModeSeg,#raViewModeSeg) button{padding:4px 6px;font-size:9px;min-height:25px;border-radius:6px}
+  :is(#roundFilterSeg,#raStatusFilter),:is(#viewModeSeg,#raViewModeSeg){padding:1.5px;border-radius:8px}
   .filter-row{gap:5px;padding-bottom:1px;scrollbar-width:none}
   .filter-row::-webkit-scrollbar{display:none}
   .compact-select{height:28px;min-height:28px;min-width:112px;max-width:138px;font-size:9.5px;padding:0 6px}
@@ -286,7 +286,7 @@ html[data-theme="dark"] .med-toolbar select{background:var(--surface);color:var(
   align-items:center;
   gap:7px;
 }
-.view-search-row #viewModeSeg{flex:0 0 auto;margin:0}
+.view-search-row :is(#viewModeSeg,#raViewModeSeg){flex:0 0 auto;margin:0}
 .view-search-row .searchbox{flex:1 1 auto;min-width:0}
 .view-search-row .searchbox input{
   height:34px;
@@ -302,7 +302,7 @@ html[data-theme="dark"] .med-toolbar select{background:var(--surface);color:var(
 }
 
 /* Filter/view chips slightly larger, matching patient-name typography. */
-#roundFilterSeg button,#viewModeSeg button{
+:is(#roundFilterSeg,#raStatusFilter) button,:is(#viewModeSeg,#raViewModeSeg) button{
   font-size:9.5pt;
   padding:5px 8px;
   min-height:30px;
@@ -332,7 +332,7 @@ html[data-theme="dark"] .med-toolbar select{background:var(--surface);color:var(
   #closePatient,#closeSettings,#closeScale{
     font-size:24px;
   }
-  #roundFilterSeg button,#viewModeSeg button{
+  :is(#roundFilterSeg,#raStatusFilter) button,:is(#viewModeSeg,#raViewModeSeg) button{
     font-size:9.125pt;
     padding:4px 6px;
     min-height:29px;
