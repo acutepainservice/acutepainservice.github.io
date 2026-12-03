@@ -1,5 +1,5 @@
-const SHELL_CACHE='aps-rounds-shell-v3.0.4-p8b2c';
-const RUNTIME_CACHE='aps-rounds-runtime-v3.0.4-p8b2c';
+const SHELL_CACHE='aps-rounds-shell-v3.0.5-p8c';
+const RUNTIME_CACHE='aps-rounds-runtime-v3.0.5-p8c';
 const SHELL=['./','./index.html','./app.css','./optimistic-sync.js','./app.js','./ra.js','./ra.css','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 const staticPaths=new Set(SHELL.map(p=>new URL(p,self.registration.scope).pathname));
 const navPaths=new Set(['./','./index.html'].map(p=>new URL(p,self.registration.scope).pathname));
