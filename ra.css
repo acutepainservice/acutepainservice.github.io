@@ -95,3 +95,5 @@
 #raNativePreview.hidden{display:none!important}
 #raNativePreview .native-preview-choice{display:flex;align-items:center;gap:7px;padding:4px 0}
 #raNativePreview .native-preview-choice input[type=radio],#raNativePreview .native-preview-choice input[type=checkbox]{width:16px;min-height:16px;flex:0 0 auto;padding:0}
+
+#raQueuePanel{margin:10px 0}#raQueuePanel .round-header-actions{justify-content:space-between;flex-wrap:wrap}#raQueuePanel.hidden,#raNativeLivePanel.hidden,#raNativeLiveBtn.hidden{display:none!important}.ra-queue-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:6px 0}#raQueueDialog{width:min(480px,calc(100% - 24px))}#raFullEditForm textarea{min-height:44px}#raNativeLiveFields .native-preview-choice input[type=checkbox]{width:16px;min-height:16px;flex:0 0 auto;padding:0}

@@ -228,7 +228,7 @@ async function api(action,data={}){
   catch(e){setConnection(false);throw new Error('Could not reach the APS backend. Check your internet connection and try again.');}
   let out;try{out=await res.json()}catch(e){throw new Error('The APS backend returned an unreadable response.');}
   if(!out.ok){if(/session expired/i.test(out.error||''))lockApp();throw new Error(out.error||'APS backend error');}
-  if(action!=='syncPull'&&action!=='today')touchActivity();return out;
+  if(!['syncPull','today','raRoundPull','raBlockCensus','raQueueReview','raNextCapabilities'].includes(action))touchActivity();return out;
 }
 function lockApp(){window.APSRA?.clearAnnual();window.APSRA?.leave();patientDialogEpoch++;hideSaveError();resetPullSession();S.today=[];S.current=null;S.patientBase=null;S.editBase=null;S.patientOriginal=null;S.editOriginal=null;$('#patientDialog')?.close();$('#todayContent').replaceChildren();S.token='';sessionStorage.removeItem('apsToken');sessionStorage.removeItem(TODAY_SESSION_CACHE);$('#gate').classList.remove('hidden');$('#passwordInput').value='';setConnection(false);$('#syncBadge')?.classList.add('hidden')}
 async function login(){const password=$('#passwordInput').value;if(!password){toast('Enter the APS password');return}$('#loginBtn').disabled=true;try{const out=await fetch(S.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',password})}).then(r=>r.json());if(!out.ok)throw new Error(out.error||'Incorrect password');S.token=out.token;sessionStorage.setItem('apsToken',S.token);touchActivity();$('#gate').classList.add('hidden');showView('Today',{push:false,restore:false});history.replaceState({aps:true,type:'view',view:'Today'},'',routeHash('Today'));setConnection(true);setupOptimisticSync();await loadToday();}catch(e){toast(e.message,'error')}finally{$('#loginBtn').disabled=false}}
@@ -237,7 +237,7 @@ function currentViewName(){const v=document.querySelector('.view.active');return
 function routeHash(name){return '#'+String(name||'Today').toLowerCase()}
 function showView(name,{push=true,restore=true,refresh=false}={}){
   const target=$('#view'+name);if(!target)return;
-  const previous=currentViewName();if(previous==='RA'&&name!=='RA'&&window.APSRA?.suspend?.()===false)return;if(previous!==name)saveScroll(previous);
+  const previous=currentViewName();if(previous==='RegisterRA'&&name!=='RegisterRA'&&window.APSRA?.nativeLeave?.()===false)return;if(previous==='RA'&&name!=='RA'&&window.APSRA?.suspend?.()===false)return;if(previous!==name)saveScroll(previous);
   $$('.view').forEach(v=>v.classList.remove('active'));target.classList.add('active');
   $$('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
   $('#appTitle').textContent=name==='Today'?'APS Rounds':name==='RA'?'RA Rounds':name==='RegisterRA'?'Register RA patient':name;

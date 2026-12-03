@@ -11,8 +11,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>APS Rounds</title>
-<link rel="stylesheet" href="app.css?v=3.0.6-p8d-fix2">
-<link rel="stylesheet" href="ra.css?v=3.0.6-p8d-fix2">
+<link rel="stylesheet" href="app.css?v=3.0.8-p8eghi">
+<link rel="stylesheet" href="ra.css?v=3.0.8-p8eghi">
 
 </head>
 <body>
@@ -412,6 +412,10 @@
       <div class="view-search-row"><div class="segment" id="raViewModeSeg" aria-label="RA list layout"><button type="button" id="raListMode" class="active" aria-pressed="true">List</button><button type="button" id="raCardMode" aria-pressed="false">Cards</button></div><label class="searchbox"><span>⌕</span><input type="search" id="raSearch" aria-label="Search RA records" placeholder="Name, RN, ward or block" autocomplete="off"></label></div>
       <div id="raVisibleCount" class="muted small"></div>
     </div>
+    <div class="card pad hidden" id="raQueuePanel"><div class="round-header-actions"><span id="raQueueState" class="muted small">Protected review queue locked</span><button class="btn secondary compact-btn" type="button" id="raQueueUnlock">Unlock queue</button><button class="btn secondary compact-btn hidden" type="button" id="raQueueLock">Lock queue</button></div><p class="muted small" id="raQueueHelp">Optional device-approved encrypted queue. Only reviews with a verified record version can be queued. A queued review is not completed until acknowledged.</p><div id="raQueueItems"></div></div>
+<dialog id="raQueueDialog"><div class="modalhead"><h3>Protected RA review queue</h3></div><form id="raQueueUnlockForm" class="modalbody"><p class="muted small">Use only on an institutionally approved device. A separate passphrase protects pending clinical updates on this browser. It is not stored or recoverable. Keep it securely.</p><div class="field"><label for="raQueuePass">Queue passphrase (at least 12 characters)</label><input type="password" id="raQueuePass" minlength="12" required autocomplete="off"></div><p id="raQueueUnlockMessage" class="muted small" role="status"></p><div class="form-actions"><button type="button" id="raQueueCancel" class="btn secondary">Cancel</button><button type="submit" class="btn">Unlock / initialise</button></div></form></dialog>
+
+    <p id="raCapabilityStatus" class="muted small" role="status">Advanced RA features: checking on entry…</p>
     <p class="ra-message" id="raMessage" role="status" aria-live="polite">Open RA to load the current list.</p>
     <div id="raList" class="ra-list"></div>
     <section id="raCensusPanel" class="hidden ra-census" aria-label="RA block census">
@@ -424,9 +428,10 @@
     <div class="section-title"><div><h2>Register RA patient</h2></div></div>
     <div class="card form-card ra-registration-panel">
       <div class="ra-registration-head"><p id="raFormMessage" class="muted small" role="status" aria-live="polite">Open Register RA patient to load the original form.</p>
-        <div class="round-header-actions"><button type="button" id="raFormRetry" class="btn secondary compact-btn">Reload form</button><a id="raFormExternal" class="btn secondary compact-btn hidden" target="_blank" rel="noopener noreferrer">Open original form ↗</a></div></div>
-      <button type="button" class="btn secondary compact-btn" id="raNativePreviewBtn">Preview native registration</button><section id="raNativePreview" class="hidden card form-card"></section><iframe id="raFormFrame" class="hidden" title="Original RA Google registration form" referrerpolicy="no-referrer"></iframe>
-      <p class="muted small">The original form handles its own validation and submission. This PWA does not copy or store its answers. After submission, return to RA Rounds and refresh to verify the new record.</p>
+        <div class="round-header-actions"><button type="button" id="raFormRetry" class="btn secondary compact-btn">Use original Google Form</button><a id="raFormExternal" class="btn secondary compact-btn hidden" target="_blank" rel="noopener noreferrer">Open original form ↗</a></div></div>
+      <button type="button" class="btn secondary compact-btn" id="raNativeLiveBtn">Native registration</button><button type="button" class="btn secondary compact-btn hidden" id="raNativePreviewBtn">Preview native registration</button><section id="raNativeLivePanel" class="card form-card hidden"><h3>Native RA registration</h3><p id="raNativeLiveStatus" class="muted small" role="status">Loading approved schema…</p><form id="raNativeLiveForm" class="hidden"><div id="raNativeLiveFields" class="form-grid"></div><div class="form-actions"><button id="raNativeLiveCancel" type="button" class="btn secondary">Cancel</button><button id="raNativeLiveSubmit" type="submit" class="btn">Register RA patient</button></div></form></section>
+      <section id="raNativePreview" class="hidden card form-card"></section><iframe id="raFormFrame" class="hidden" title="Original RA Google registration form" referrerpolicy="no-referrer"></iframe>
+      <p class="muted small">Native registration is online only. The original Google Form remains available as a fallback. Verify a successful registration in RA Rounds.</p>
       <div class="form-actions"><button type="button" id="raFormBack" class="btn secondary">Back to RA Rounds</button></div>
     </div>
   </section>
@@ -511,6 +516,8 @@
       <p class="muted">Online save only. A new note, if entered, is appended. Blank notes leave previous remarks unchanged.</p>
       <div class="form-actions patient-actions"><button class="btn secondary" type="button" id="raCancel">Cancel</button><button class="btn secondary" type="submit" id="raSave">Save</button><button class="btn" type="submit" id="raSaveNext">Save &amp; next</button></div>
     </form>
+    <form id="raFullEditForm" class="hidden"><p class="muted small">Correct registered values. System metadata, formula cells, status and append-only clinical remarks remain protected. RN correction changes the record key and requires separate administrator permission.</p><div id="raFullEditFields" class="form-grid edit-patient-grid"></div><div class="form-actions"><button id="raFullEditCancel" type="button" class="btn secondary">Cancel</button><button id="raFullEditSave" type="submit" class="btn">Save details</button></div></form>
+
     <form id="raEditForm" class="hidden">
       <p class="muted small">Registered details: edit ward, diagnosis and surgery. Patient identity and block documentation remain unchanged. Changing these fields requires a new review.</p>
       <div class="form-grid edit-patient-grid"><div class="field span2"><label for="raEditWard">Ward *</label><input id="raEditWard" required maxlength="160" autocomplete="off"></div><div class="field span2"><label for="raEditDiagnosis">Diagnosis *</label><textarea id="raEditDiagnosis" required maxlength="4000"></textarea></div><div class="field span2"><label for="raEditSurgery">Surgery</label><textarea id="raEditSurgery" maxlength="4000"></textarea></div></div>
@@ -548,8 +555,8 @@
 <button id="backToTop" class="back-to-top" aria-label="Back to top" title="Back to top">↑</button>
 <div id="saveError" class="save-error hidden"><span id="saveErrorText">Not saved — connection problem</span><button id="retrySave">Retry</button></div>
 <div id="toast" class="toast"></div>
-<script src="optimistic-sync.js?v=3.0.6-p8d-fix2" defer></script>
-<script src="ra.js?v=3.0.6-p8d-fix2" defer></script>
-<script src="app.js?v=3.0.6-p8d-fix2" defer></script>
+<script src="optimistic-sync.js?v=3.0.8-p8eghi" defer></script>
+<script src="ra.js?v=3.0.8-p8eghi" defer></script>
+<script src="app.js?v=3.0.8-p8eghi" defer></script>
 </body>
 </html>
