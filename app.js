@@ -243,7 +243,7 @@ function showView(name,{push=true,restore=true,refresh=false}={}){
   $('#appTitle').textContent=name==='Today'?'APS Rounds':name==='RA'?'RA Rounds':name==='RegisterRA'?'Register RA patient':name;
   const raBrand=name==='RA'||name==='RegisterRA';document.querySelector('.appbar .brandmark').textContent=raBrand?'RA':'APS';
   if(name==='RegisterRA'){document.querySelector('.nav-register').classList.add('active');window.APSRA?.enterRegistration();}
-  if(name==='RA'&&previous!==name)window.APSRA?.enter();
+  if(name==='RA'){if(window.APSRA?.enter){Promise.resolve().then(()=>window.APSRA.enter()).catch(()=>{$('#raMessage').textContent='RA could not start. Use the header refresh or reload the app.';});}else{$('#raMessage').textContent='RA module not loaded. Update/reload the app; no patient data has been changed.';}} 
   if(name==='Meds')ensureMedsLoaded().then(()=>renderMeds()).catch(e=>{$('#medList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
   if(push&&(previous!==name||history.state?.type!=='view'))history.pushState({aps:true,type:'view',view:name},'',routeHash(name));
   if(restore)restoreScroll(name);
@@ -1066,7 +1066,7 @@ function checkSessionTimeout(){if(!S.token)return;const ms=(+S.settings.sessionT
 /* Events */
 $('#loginBtn').onclick=login;$('#passwordInput').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 $$('.navbtn').forEach(b=>b.onclick=()=>{if(b.dataset.view==='Register'&&window.APSRA?.registerMenu)return window.APSRA.registerMenu();showView(b.dataset.view);});
-$('#refreshBtn').onclick=()=>currentViewName()==='RA'?window.APSRA?.refresh():currentViewName()==='RegisterRA'?window.APSRA?.enterRegistration():loadToday({preserveScroll:true,force:true});
+$('#refreshBtn').onclick=()=>currentViewName()==='RA'?(window.APSRA?.refresh?window.APSRA.refresh():location.reload()):currentViewName()==='RegisterRA'?window.APSRA?.enterRegistration():loadToday({preserveScroll:true,force:true});
 let searchRenderTimer;$('#todaySearch').oninput=()=>{clearTimeout(searchRenderTimer);searchRenderTimer=setTimeout(renderToday,120)};
 $('#modalityFilter').onchange=e=>{S.modalityFilter=e.target.value;renderToday()};
 $$('#viewModeSeg button, #apsCensusBtn').forEach(b=>b.onclick=()=>{S.viewMode=b.dataset.mode;sessionStorage.setItem('apsCurrentViewModeV126',S.viewMode);renderToday()});
