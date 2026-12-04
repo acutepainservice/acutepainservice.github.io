@@ -206,3 +206,12 @@
 #viewRATools .v343-map-option{display:flex;align-items:center;gap:10px;min-height:40px;padding:5px 2px;color:var(--text);font-size:13px;cursor:pointer}
 #viewRATools .v343-map-option input[type=radio]{width:18px;height:18px;min-width:18px;margin:0;accent-color:var(--primary);flex:none;cursor:pointer}
 #viewRATools .v343-map-option:focus-within{outline:2px solid var(--primary);outline-offset:2px;border-radius:5px}
+
+/* v3.4.4 — dedicated RA editor and original registration choices */
+#raDialog.ra-edit-mode .patient-detail-head,#raDialog.ra-edit-mode #raStatus,#raDialog.ra-edit-mode #raReadOnlyView,#raDialog.ra-edit-mode .patient-pager,#raDialog.ra-edit-mode #raCancelDischarge{display:none!important}
+#raDialog .ra-edit-choices{display:grid;gap:5px;margin:3px 0 8px}
+#raDialog .ra-edit-choice{display:flex;align-items:center;gap:9px;min-height:32px;padding:4px 0;font-size:13px;color:var(--text);font-weight:500;margin:0;cursor:pointer}
+#raDialog .ra-edit-choice input[type=checkbox]{appearance:auto;accent-color:var(--primary);width:18px;height:18px;min-height:18px;flex:0 0 18px;padding:0;margin:0;box-shadow:none}
+#raDialog .ra-edit-choices [hidden],#raDialog #raFullEditFields [hidden]{display:none!important}
+#raDialog.ra-edit-mode #raFullEditFields{margin-top:12px}
+#raDialog.ra-edit-mode #raFullEditForm .form-actions{margin-top:12px}

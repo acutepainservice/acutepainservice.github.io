@@ -11,8 +11,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>APS Rounds</title>
-<link rel="stylesheet" href="app.css?v=3.4.3-atlas">
-<link rel="stylesheet" href="ra.css?v=3.4.3-atlas">
+<link rel="stylesheet" href="app.css?v=3.4.4-ra-edit">
+<link rel="stylesheet" href="ra.css?v=3.4.4-ra-edit">
 
 </head>
 <body>
@@ -509,16 +509,17 @@
   <div class="modalbody">
     <div class="detail-head patient-detail-head"><div class="detail-head-copy"><h2 id="raName"></h2><div class="muted" id="raMeta"></div></div><button type="button" class="btn secondary edit-details-btn" id="raEditBtn" disabled>✎ Edit details</button></div>
     <p class="ra-message" id="raDetailMessage" role="status" aria-live="polite"></p>
-    <div class="ra-fields detail-box" id="raFields"></div>
+    <div id="raReadOnlyView"><div class="ra-fields detail-box" id="raFields"></div>
     <div class="field"><label>Previous remarks / intervention</label><div id="raPreviousRemark" class="ra-previous"></div></div>
     <details id="raFullDetails" class="ra-full-details hidden"><summary id="raFullSummary">Full procedure details</summary><div class="ra-fields detail-box" id="raFullFields"></div></details>
+    </div>
     <form id="raReviewForm" class="hidden">
       <div class="field"><label for="raNote">New review note (optional)</label><textarea id="raNote" rows="4" maxlength="4000"></textarea></div>
       <div class="field status-field"><label>Status after this round</label><input type="hidden" id="raOutcome" value="Continue Review"><div class="status-choice patient-status-choice"><label><input type="radio" name="raOutcomeRadio" value="Continue Review" checked><span>Continue review</span></label><label class="discharge-choice"><input type="radio" name="raOutcomeRadio" value="Discharged"><span>Discharge</span></label></div></div>
       <p class="muted">Online save only. A new note, if entered, is appended. Blank notes leave previous remarks unchanged.</p>
       <div class="form-actions patient-actions"><button class="btn secondary" type="button" id="raCancel">Cancel</button><button class="btn secondary" type="submit" id="raSave">Save</button><button class="btn" type="submit" id="raSaveNext">Save &amp; next</button></div>
     </form>
-    <form id="raFullEditForm" class="hidden"><p class="muted small">Correct registered values. System metadata, formula cells, status and append-only clinical remarks remain protected. RN correction changes the record key and requires separate administrator permission.</p><div id="raFullEditFields" class="form-grid edit-patient-grid"></div><div class="form-actions"><button id="raFullEditCancel" type="button" class="btn secondary">Cancel</button><button id="raFullEditSave" type="submit" class="btn">Save details</button></div></form>
+    <form id="raFullEditForm" class="hidden"><p class="muted small">Correct registered values. Protected system fields are hidden. RN corrections require explicit confirmation; existing review and audit safeguards remain active.</p><div id="raFullEditFields" class="form-grid edit-patient-grid"></div><div class="form-actions"><button id="raFullEditCancel" type="button" class="btn secondary">Cancel</button><button id="raFullEditSave" type="submit" class="btn">Save details</button></div></form>
 
     <form id="raEditForm" class="hidden">
       <p class="muted small">Registered details: edit ward, diagnosis and surgery. Patient identity and block documentation remain unchanged. Changing these fields requires a new review.</p>
@@ -557,10 +558,10 @@
 <button id="backToTop" class="back-to-top" aria-label="Back to top" title="Back to top">↑</button>
 <div id="saveError" class="save-error hidden"><span id="saveErrorText">Not saved — connection problem</span><button id="retrySave">Retry</button></div>
 <div id="toast" class="toast"></div>
-<script src="optimistic-sync.js?v=3.4.3-atlas" defer></script>
-<script src="ra.js?v=3.4.3-atlas" defer></script>
-<script src="app.js?v=3.4.3-atlas" defer></script>
-<script src="ra-tools33.js?v=3.4.3-atlas" defer></script>
-<script src="info33.js?v=3.4.3-atlas" defer></script>
+<script src="optimistic-sync.js?v=3.4.4-ra-edit" defer></script>
+<script src="ra.js?v=3.4.4-ra-edit" defer></script>
+<script src="app.js?v=3.4.4-ra-edit" defer></script>
+<script src="ra-tools33.js?v=3.4.4-ra-edit" defer></script>
+<script src="info33.js?v=3.4.4-ra-edit" defer></script>
 </body>
 </html>
