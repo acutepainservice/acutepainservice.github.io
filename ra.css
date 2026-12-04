@@ -110,3 +110,41 @@
 .v33-tabs button{flex:1 0 auto;font-size:12px;padding:8px}
 .v33-tool{margin-bottom:10px}.v33-tool .tool-content{display:grid;gap:10px}.v33-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.v33-field{display:grid;gap:4px;min-width:0}.v33-field label{font-size:12px;font-weight:650}.v33-field input,.v33-field select{width:100%;min-width:0}.v33-output{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:var(--surface2);border-radius:9px;font-size:13px}.v33-notes{font-size:12px;color:var(--muted);line-height:1.5}.v33-notes a,.v33-links a{display:block;margin:6px 0}.v33-alert{border-left:3px solid #b45309;padding:10px;background:var(--surface2);margin:8px 0;font-size:12px}.v33-row{border:1px solid var(--line);border-radius:9px;padding:9px;margin:6px 0}.v33-check{display:flex;gap:8px;align-items:flex-start;font-size:13px}.v33-check input{width:17px;height:17px;flex:0 0 auto}.v33-table{overflow-x:auto}.v33-table table{width:100%;border-collapse:collapse;font-size:12px}.v33-table td,.v33-table th{padding:7px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.v33-bars{display:grid;gap:4px}.v33-bar-row{display:grid;grid-template-columns:34px 1fr 54px;align-items:center;gap:6px;font-size:11px}.v33-track{background:var(--surface2);border-radius:4px;overflow:hidden;height:9px}.v33-fill{height:100%;background:var(--primary)}.v33-metric{padding:10px;border:1px solid var(--line);border-radius:10px}.v33-metric strong{display:block;font-size:22px;color:var(--primary)}
 @media print{body:has(#viewAbout.active) .bottomnav,body:has(#viewAbout.active) .appbar,body:has(#viewAbout.active) .v33-tabs,body:has(#viewAbout.active) #v33Refresh,body:has(#viewAbout.active) #v33ReportBody button{display:none!important}body:has(#viewAbout.active) #v33ReportBody{color:#000;background:#fff}body:has(#viewAbout.active) #v33ReportBody .card{break-inside:avoid;box-shadow:none}}
+
+/* v3.4: reuse APS field, calc-grid, evidence-details and theme tokens */
+#viewTools .tool-card>summary,#viewRATools .tool-card>summary{justify-content:flex-start;gap:9px}
+#viewTools .tool-card>summary::after,#viewRATools .tool-card>summary::after{margin-left:auto;flex-shrink:0}
+.ra34-icon{flex:0 0 auto;vertical-align:middle;color:var(--primary)}
+.ra34-tool-label{flex:1;min-width:0}
+#viewTools [data-scale]{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#viewTools [data-scale] .ra34-icon{width:17px;height:17px}
+#viewRATools .tool-card .tool-content{padding-top:12px}
+#viewRATools .tool-content .calc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:0}
+#viewRATools .field{min-width:0}
+#viewRATools [hidden]{display:none!important}
+#viewRATools .ra34-dose-rows{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0}
+.ra34-block-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,132px);gap:10px;align-items:end;padding:8px 0}
+.ra34-block-row+.ra34-block-row{border-top:1px solid var(--line)}
+.ra34-block-row>.calc-grid{grid-column:1/-1}
+.ra34-block-row>.btn{grid-column:2;justify-self:end;font-size:11px;padding:5px 8px;min-height:28px}
+.ra34-block-row strong{display:block;margin-bottom:5px}
+.ra34-dose-result{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.ra34-dose-result strong{display:block;font-size:clamp(17px,4.8vw,23px);margin-top:5px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.ra34-wide{grid-column:1/-1;margin:0}
+.ra34-copy{display:flex;gap:6px;align-items:center;justify-content:center;width:100%}
+.ra34-copy .ra34-icon{width:16px;height:16px}
+.ra34-emergency-label{font-size:11px;letter-spacing:.045em;font-weight:750;color:var(--muted);margin:8px 0}
+#viewRATools .ra34-last>summary{background:#a7191e;color:white;border-radius:10px;padding:14px;min-height:66px;gap:12px}
+#viewRATools .ra34-last[open]>summary{border-radius:10px 10px 0 0}
+#viewRATools .ra34-last>summary::after,#viewRATools .ra34-last>summary .ra34-icon{color:white}
+#viewRATools .ra34-last>summary .ra34-icon{width:27px;height:27px}
+.ra34-tool-label small{display:block;font-size:11px;font-weight:500;margin-top:4px;line-height:1.3}
+.ra34-last-step{display:flex;align-items:flex-start;gap:10px;padding:5px 0}
+.ra34-last-step>.ra34-icon{box-sizing:content-box;padding:7px;border-radius:9px;background:var(--surface2);color:var(--text)}
+.ra34-last-step p{margin:4px 0 0;line-height:1.5}
+.ra34-subtitle{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:12px;margin:8px 0 0;font-size:15px}
+.ra34-timer{font-variant-numeric:tabular-nums;font-size:27px;font-weight:800;text-align:center;padding:10px;background:var(--surface2);border-radius:10px}
+.ra34-selector-output{display:grid;gap:7px;border-top:1px solid var(--line);padding-top:12px}
+.ra34-selector-output p{margin:0;line-height:1.5}
+.ra34-selector-output strong{font-size:15px}
+@media(max-width:359px){#viewRATools .tool-content .calc-grid{grid-template-columns:1fr}.ra34-block-row{grid-template-columns:minmax(0,1fr) 90px}}
