@@ -166,3 +166,36 @@
 #viewRegisterRA>.section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #viewRegisterRA .ra-registration-head:has(#raFormMessage:empty){display:none}
 #settingsDialog .v341-setting-title{font-size:14px;font-weight:800;margin:10px 0 0;color:var(--text)}
+
+/* v3.4.2: mobile census and navigation. Keep data and audit logic unchanged. */
+/* Allow the scroll container to shrink, not the table's clinical labels. */
+#viewToday .aps-annual-census,
+#viewToday .ra-monthly-panel,
+#viewRA .ra-monthly-panel,
+#viewAbout #v33ReportBody,
+#viewAbout #v33ReportBody .card {min-width:0;max-width:100%}
+.ra-wide-table,#viewAbout .v342-census-table{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.ra-wide-table table,#viewAbout .v342-census-table table{width:max-content;min-width:100%;table-layout:auto;border-collapse:separate;border-spacing:0}
+.ra-wide-table th:first-child,#viewAbout .v342-census-table th:first-child,#viewAbout .v342-census-table td:first-child{
+  min-width:140px;width:160px;max-width:190px;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;text-align:left;
+}
+.ra-wide-table th:first-child{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:1px 0 0 var(--line)}
+.ra-wide-table thead th:first-child{z-index:2}
+.ra-wide-table th:not(:first-child),.ra-wide-table td:not(:first-child),#viewAbout .v342-census-table th:not(:first-child),#viewAbout .v342-census-table td:not(:first-child){min-width:48px;white-space:nowrap;word-break:normal;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+/* Standard APS/RA navigation with accessible text labels. */
+.bottomnav .navbtn .v342-service-icon{width:23px;height:24px;display:block;margin:0 auto 1px;color:inherit;flex:none}
+.bottomnav .navbtn[data-view="Today"],.bottomnav .navbtn[data-view="RA"]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+/* All About reference groups use native details/summary and an explicit +/- affordance. */
+#v33About .about-section>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}
+#v33About .about-section>summary::marker{content:''}
+#v33About .about-section>summary::after{content:'+';color:var(--primary);font-size:20px;font-weight:700;line-height:1;flex:none}
+#v33About .about-section[open]>summary::after{content:'−'}
+#v33About .about-section>summary:focus-visible{outline:2px solid var(--primary);outline-offset:-3px}
+@media(max-width:699px){
+  body{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+  .bottomnav{width:100%;padding:2px 6px calc(2px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+  .bottomnav .navbtn,.bottomnav .navbtn[data-view="Today"],.bottomnav .navbtn[data-view="RA"]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:29px;height:29px;padding:0 2px;border-radius:7px;font-size:9px;line-height:10px;white-space:nowrap}
+  .bottomnav .navbtn .ico{font-size:15px;line-height:15px;height:15px;display:block;margin:0;flex:none}
+  .bottomnav .navbtn .v342-service-icon,.bottomnav .navbtn .v341-calculator{width:15px;height:15px;display:block;margin:0;flex:none}
+  .back-to-top{bottom:calc(48px + env(safe-area-inset-bottom))}
+}
