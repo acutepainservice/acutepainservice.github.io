@@ -1,6 +1,6 @@
-const SHELL_CACHE='aps-rounds-shell-v3.0.8-p8eghi';
-const RUNTIME_CACHE='aps-rounds-runtime-v3.0.8-p8eghi';
-const SHELL=['./','./index.html','./app.css?v=3.0.8-p8eghi','./optimistic-sync.js?v=3.0.8-p8eghi','./app.js?v=3.0.8-p8eghi','./ra.js?v=3.0.8-p8eghi','./ra.css?v=3.0.8-p8eghi','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./apple-touch-icon.png'];
+const SHELL_CACHE='aps-rounds-shell-v3.1.0-ra-fast';
+const RUNTIME_CACHE='aps-rounds-runtime-v3.1.0-ra-fast';
+const SHELL=['./','./index.html','./app.css?v=3.1.0-ra-fast','./optimistic-sync.js?v=3.1.0-ra-fast','./app.js?v=3.1.0-ra-fast','./ra.js?v=3.1.0-ra-fast','./ra.css?v=3.1.0-ra-fast','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 const staticPaths=new Set(SHELL.map(p=>new URL(p,self.registration.scope).pathname));
 const navPaths=new Set(['./','./index.html'].map(p=>new URL(p,self.registration.scope).pathname));
 self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL_CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));

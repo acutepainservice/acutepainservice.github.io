@@ -11,8 +11,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>APS Rounds</title>
-<link rel="stylesheet" href="app.css?v=3.0.8-p8eghi">
-<link rel="stylesheet" href="ra.css?v=3.0.8-p8eghi">
+<link rel="stylesheet" href="app.css?v=3.1.0-ra-fast">
+<link rel="stylesheet" href="ra.css?v=3.1.0-ra-fast">
 
 </head>
 <body>
@@ -412,7 +412,7 @@
       <div class="view-search-row"><div class="segment" id="raViewModeSeg" aria-label="RA list layout"><button type="button" id="raListMode" class="active" aria-pressed="true">List</button><button type="button" id="raCardMode" aria-pressed="false">Cards</button></div><label class="searchbox"><span>⌕</span><input type="search" id="raSearch" aria-label="Search RA records" placeholder="Name, RN, ward or block" autocomplete="off"></label></div>
       <div id="raVisibleCount" class="muted small"></div>
     </div>
-    <div class="card pad hidden" id="raQueuePanel"><div class="round-header-actions"><span id="raQueueState" class="muted small">Protected review queue locked</span><button class="btn secondary compact-btn" type="button" id="raQueueUnlock">Unlock queue</button><button class="btn secondary compact-btn hidden" type="button" id="raQueueLock">Lock queue</button></div><p class="muted small" id="raQueueHelp">Optional device-approved encrypted queue. Only reviews with a verified record version can be queued. A queued review is not completed until acknowledged.</p><div id="raQueueItems"></div></div>
+    <div class="card pad hidden" id="raQueuePanel"><div class="round-header-actions"><span id="raQueueState" class="muted small">Preparing automatic sync…</span><button class="btn secondary compact-btn" type="button" id="raQueueUnlock">Recover previous queue</button><button class="btn secondary compact-btn hidden" type="button" id="raQueueLock">Lock queue</button></div><p class="muted small" id="raQueueHelp">Updates sync automatically on this approved device. Queued reviews are not completed until acknowledged.</p><div id="raQueueItems"></div></div>
 <dialog id="raQueueDialog"><div class="modalhead"><h3>Protected RA review queue</h3></div><form id="raQueueUnlockForm" class="modalbody"><p class="muted small">Use only on an institutionally approved device. A separate passphrase protects pending clinical updates on this browser. It is not stored or recoverable. Keep it securely.</p><div class="field"><label for="raQueuePass">Queue passphrase (at least 12 characters)</label><input type="password" id="raQueuePass" minlength="12" required autocomplete="off"></div><p id="raQueueUnlockMessage" class="muted small" role="status"></p><div class="form-actions"><button type="button" id="raQueueCancel" class="btn secondary">Cancel</button><button type="submit" class="btn">Unlock / initialise</button></div></form></dialog>
 
     <p id="raCapabilityStatus" class="muted small" role="status">Advanced RA features: checking on entry…</p>
@@ -555,8 +555,8 @@
 <button id="backToTop" class="back-to-top" aria-label="Back to top" title="Back to top">↑</button>
 <div id="saveError" class="save-error hidden"><span id="saveErrorText">Not saved — connection problem</span><button id="retrySave">Retry</button></div>
 <div id="toast" class="toast"></div>
-<script src="optimistic-sync.js?v=3.0.8-p8eghi" defer></script>
-<script src="ra.js?v=3.0.8-p8eghi" defer></script>
-<script src="app.js?v=3.0.8-p8eghi" defer></script>
+<script src="optimistic-sync.js?v=3.1.0-ra-fast" defer></script>
+<script src="ra.js?v=3.1.0-ra-fast" defer></script>
+<script src="app.js?v=3.1.0-ra-fast" defer></script>
 </body>
 </html>

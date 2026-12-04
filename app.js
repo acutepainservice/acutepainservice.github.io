@@ -221,6 +221,7 @@ async function queuePatientSave(p,status,remark,base=null){
 
 
 async function api(action,data={}){
+  const requestToken=S.token;
   if(!S.apiUrl)throw new Error('Apps Script URL is not configured.');
   if(!navigator.onLine){setConnection(false);throw new Error('No internet connection. Changes cannot currently be saved.');}
   let res;
@@ -228,7 +229,7 @@ async function api(action,data={}){
   catch(e){setConnection(false);throw new Error('Could not reach the APS backend. Check your internet connection and try again.');}
   let out;try{out=await res.json()}catch(e){throw new Error('The APS backend returned an unreadable response.');}
   if(!out.ok){if(/session expired/i.test(out.error||''))lockApp();throw new Error(out.error||'APS backend error');}
-  if(!['syncPull','today','raRoundPull','raBlockCensus','raQueueReview','raNextCapabilities'].includes(action))touchActivity();return out;
+  if(!['syncPull','today','raRoundPull','ra31RoundPull','raBlockCensus','raQueueReview','raNextCapabilities','ra31Bootstrap','raDetail'].includes(action))touchActivity();if(S.token===requestToken)window.APSRA?.afterWrite?.(action,data,out);return out;
 }
 function lockApp(){window.APSRA?.clearAnnual();window.APSRA?.leave();patientDialogEpoch++;hideSaveError();resetPullSession();S.today=[];S.current=null;S.patientBase=null;S.editBase=null;S.patientOriginal=null;S.editOriginal=null;$('#patientDialog')?.close();$('#todayContent').replaceChildren();S.token='';sessionStorage.removeItem('apsToken');sessionStorage.removeItem(TODAY_SESSION_CACHE);$('#gate').classList.remove('hidden');$('#passwordInput').value='';setConnection(false);$('#syncBadge')?.classList.add('hidden')}
 async function login(){const password=$('#passwordInput').value;if(!password){toast('Enter the APS password');return}$('#loginBtn').disabled=true;try{const out=await fetch(S.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',password})}).then(r=>r.json());if(!out.ok)throw new Error(out.error||'Incorrect password');S.token=out.token;sessionStorage.setItem('apsToken',S.token);touchActivity();$('#gate').classList.add('hidden');showView('Today',{push:false,restore:false});history.replaceState({aps:true,type:'view',view:'Today'},'',routeHash('Today'));setConnection(true);setupOptimisticSync();await loadToday();}catch(e){toast(e.message,'error')}finally{$('#loginBtn').disabled=false}}
@@ -242,6 +243,7 @@ function showView(name,{push=true,restore=true,refresh=false}={}){
   $$('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
   $('#appTitle').textContent=name==='Today'?'APS Rounds':name==='RA'?'RA Rounds':name==='RegisterRA'?'Register RA patient':name;
   const raBrand=name==='RA'||name==='RegisterRA';document.querySelector('.appbar .brandmark').textContent=raBrand?'RA':'APS';
+  if(name==='Today')window.APSRA?.warm?.();
   if(name==='RegisterRA'){document.querySelector('.nav-register').classList.add('active');window.APSRA?.enterRegistration();}
   if(name==='RA'){if(window.APSRA?.enter){Promise.resolve().then(()=>window.APSRA.enter()).catch(()=>{$('#raMessage').textContent='RA could not start. Use the header refresh or reload the app.';});}else{$('#raMessage').textContent='RA module not loaded. Update/reload the app; no patient data has been changed.';}} 
   if(name==='Meds')ensureMedsLoaded().then(()=>renderMeds()).catch(e=>{$('#medList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
