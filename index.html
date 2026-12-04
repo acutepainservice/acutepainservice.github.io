@@ -11,8 +11,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>APS Rounds</title>
-<link rel="stylesheet" href="app.css?v=3.1.0-ra-fast">
-<link rel="stylesheet" href="ra.css?v=3.1.0-ra-fast">
+<link rel="stylesheet" href="app.css?v=3.3.0-tools-info">
+<link rel="stylesheet" href="ra.css?v=3.3.0-tools-info">
 
 </head>
 <body>
@@ -47,7 +47,7 @@
     <div class="card pad today-dashboard">
       <div class="today-dash-head">
         <div><div class="eyebrow">APS TODAY</div><h2 id="todayDate">Today</h2></div>
-        <div class="round-header-actions"><button type="button" class="btn secondary compact-btn" id="apsCensusBtn" data-mode="census" aria-pressed="false">Census</button><button class="btn secondary compact-btn" id="openDocBtn" disabled>Google Doc</button></div>
+        <div class="round-header-actions"><button type="button" class="btn secondary compact-btn" id="apsPatientsBtn" aria-pressed="true">Patients</button><button type="button" class="btn secondary compact-btn" id="apsCensusBtn" data-mode="census" aria-pressed="false">Census</button><button class="btn secondary compact-btn" id="openDocBtn" disabled>Google Doc</button></div>
       </div>
       <div class="round-metrics">
         <div><strong id="statActive">0</strong><span>Active Patients</span></div>
@@ -84,7 +84,7 @@
   </section>
 
   <section id="viewRegister" class="view">
-    <div class="section-title"><div><h2>Register APS patient</h2></div></div>
+    <div class="section-title"><div><h2>Register APS patient</h2></div><a class="btn secondary compact-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSfe4m27mgCPDFtLpa-z-W12KAi5YNegPYdT4SazrvQo8q9QdA/viewform" target="_blank" rel="noopener noreferrer">Open original form ↗</a></div>
     <form id="registrationForm" class="card form-card">
       <div class="form-grid">
         <div class="field span2"><label>Patient's Name *</label><input name="name" required autocomplete="off"></div>
@@ -116,7 +116,7 @@
     </form>
   </section>
 
-  <section id="viewTools" class="view">
+  <section id="viewTools" class="view"><div class="segment v33-tabs" aria-label="Tools categories"><button type="button" data-v33-view="Tools" class="active" aria-pressed="true">APS Tools</button><button type="button" data-v33-view="RATools" class="" aria-pressed="false">RA Tools</button><button type="button" data-v33-view="Meds" class="" aria-pressed="false">Medications</button></div>
     <div class="section-title"><div><h2>APS Tools</h2><p>Bedside assessment and clinical calculators.</p></div></div>
 
     <section class="tool-section">
@@ -346,7 +346,8 @@
     </section>
   </section>
 
-  <section id="viewMeds" class="view">
+  <section id="viewRATools" class="view"><div class="segment v33-tabs" aria-label="Tools categories"><button type="button" data-v33-view="Tools" class="" aria-pressed="false">APS Tools</button><button type="button" data-v33-view="RATools" class="active" aria-pressed="true">RA Tools</button><button type="button" data-v33-view="Meds" class="" aria-pressed="false">Medications</button></div><div class="section-title"><div><h2>RA Tools</h2><p>Regional anaesthesia clinical aids</p></div></div><div id="raTools33"></div></section>
+<section id="viewMeds" class="view"><div class="segment v33-tabs" aria-label="Tools categories"><button type="button" data-v33-view="Tools" class="" aria-pressed="false">APS Tools</button><button type="button" data-v33-view="RATools" class="" aria-pressed="false">RA Tools</button><button type="button" data-v33-view="Meds" class="active" aria-pressed="true">Medications</button></div>
     <div class="section-title"><div><h2>Medications</h2><p>Searchable APS medication reference.</p></div></div>
     <div id="medQuick" class="med-quick"></div>
     <div class="toolbar meds-toolbar">
@@ -357,10 +358,12 @@
     <div id="medList" style="margin-top:10px"></div>
   </section>
 
-  <section id="viewAbout" class="view">
+  <section id="viewAbout" class="view"><div class="segment v33-tabs v33-info-tabs" aria-label="Information sections"><button type="button" class="active" data-info="analytics">Analytics</button><button type="button" data-info="census">Census</button><button type="button" data-info="reports">Reporting</button><button type="button" data-info="export">Export</button><button type="button" data-info="about">About</button></div>
+<div id="v33Reports"><div class="section-title"><div><h2>APS &amp; RA service information</h2><p>Aggregate activity, not unique combined patients.</p></div><button type="button" id="v33Refresh" class="btn secondary compact-btn">Refresh</button></div><p class="muted small" id="v33ReportStatus" role="status"></p><div id="v33ReportBody"></div></div>
+<div id="v33About" data-info-panel="about" hidden>
     <div class="section-title"><div><h2>About</h2><p>Sources, references and privacy information.</p></div></div>
     <div class="card about-card">
-      <div class="about-brand"><div class="brandmark">APS</div><div><h3>APS Rounds</h3><p>Version 1.4.1</p></div></div>
+      <div class="about-brand"><div class="brandmark">APS</div><div><h3>APS Rounds</h3><p>Version 3.3.0</p></div></div>
       <p class="muted">Live APS census, round workflow, remark/status management, registration and bedside reference tools.</p>
     </div>
 
@@ -399,24 +402,24 @@
       <a href="https://www.moh.gov.my/penerbitan-dan-laporan/dasar-akta-polisi-garis-panduan/penerbitan-klinikal/senarai-penerbitan-klinikal/perkhidmatan-pembedahan" target="_blank" rel="noopener"><b>MOH Malaysia — Anaesthesiology & surgical clinical publications</b><span>Current policy, handbook and guideline listings.</span></a>
       <a href="https://kdigo.org/guidelines/ckd-evaluation-and-management/" target="_blank" rel="noopener"><b>KDIGO — CKD Evaluation & Management</b><span>Current CKD guideline and supporting material.</span></a>
     </div></details>
-  </section>
-  <section id="viewRA" class="view">
+  </div></section>
+    <section id="viewRA" class="view">
     <div class="card pad today-dashboard ra-dashboard">
-      <div class="today-dash-head"><div><div class="eyebrow">RA ROUNDS</div><h2>RA Rounds</h2></div><div class="round-header-actions"><button type="button" id="raCensus" class="btn secondary compact-btn" aria-pressed="false">Census</button><button class="btn secondary compact-btn" id="raCopy" type="button">Copy</button></div></div>
+      <div class="today-dash-head"><div><div class="eyebrow">RA ROUNDS</div><h2>RA Rounds</h2></div><div class="round-header-actions"><button type="button" id="raPatientsBtn" class="btn secondary compact-btn" aria-pressed="true">Patients</button><button type="button" id="raCensus" class="btn secondary compact-btn" aria-pressed="false">Census</button><button class="btn secondary compact-btn" id="raCopy" type="button">Copy</button></div></div>
       <div class="round-metrics ra-round-metrics"><div><strong id="raActiveTotal">—</strong><span>Active Patients</span></div><div><strong id="raNew">—</strong><span>New</span></div><div><strong id="raContinue">—</strong><span>Continue</span></div><div><strong id="raWardCount">—</strong><span>Active Wards</span></div></div>
       <div class="progressbar"><div id="raProgressFill" style="width:0%"></div></div><div class="progress-foot"><span id="raProgressPct">0%</span><span id="raProgressText">0 of 0 completed</span></div>
-      <p class="ra-total-discharge">Audit-confirmed discharges today: <strong id="raDischarged">—</strong></p>
+      <span id="raDischarged" hidden>—</span>
     </div>
     <div class="toolbar today-toolbar ra-toolbar">
       <div class="filter-row"><div class="segment" id="raStatusFilter" aria-label="RA daily round filter"><button type="button" class="active" data-ra-status="all" aria-pressed="true">All</button><button type="button" data-ra-status="active" aria-pressed="false">Active</button><button type="button" data-ra-status="pending" aria-pressed="false">Pending</button><button type="button" data-ra-status="done" aria-pressed="false">Done</button><button type="button" data-ra-status="discharged" aria-pressed="false">Discharged today</button></div></div>
       <div class="view-search-row"><div class="segment" id="raViewModeSeg" aria-label="RA list layout"><button type="button" id="raListMode" class="active" aria-pressed="true">List</button><button type="button" id="raCardMode" aria-pressed="false">Cards</button></div><label class="searchbox"><span>⌕</span><input type="search" id="raSearch" aria-label="Search RA records" placeholder="Name, RN, ward or block" autocomplete="off"></label></div>
-      <div id="raVisibleCount" class="muted small"></div>
+      <div id="raVisibleCount" hidden></div>
     </div>
     <div class="card pad hidden" id="raQueuePanel"><div class="round-header-actions"><span id="raQueueState" class="muted small">Preparing automatic sync…</span><button class="btn secondary compact-btn" type="button" id="raQueueUnlock">Recover previous queue</button><button class="btn secondary compact-btn hidden" type="button" id="raQueueLock">Lock queue</button></div><p class="muted small" id="raQueueHelp">Updates sync automatically on this approved device. Queued reviews are not completed until acknowledged.</p><div id="raQueueItems"></div></div>
 <dialog id="raQueueDialog"><div class="modalhead"><h3>Protected RA review queue</h3></div><form id="raQueueUnlockForm" class="modalbody"><p class="muted small">Use only on an institutionally approved device. A separate passphrase protects pending clinical updates on this browser. It is not stored or recoverable. Keep it securely.</p><div class="field"><label for="raQueuePass">Queue passphrase (at least 12 characters)</label><input type="password" id="raQueuePass" minlength="12" required autocomplete="off"></div><p id="raQueueUnlockMessage" class="muted small" role="status"></p><div class="form-actions"><button type="button" id="raQueueCancel" class="btn secondary">Cancel</button><button type="submit" class="btn">Unlock / initialise</button></div></form></dialog>
 
-    <p id="raCapabilityStatus" class="muted small" role="status">Advanced RA features: checking on entry…</p>
-    <p class="ra-message" id="raMessage" role="status" aria-live="polite">Open RA to load the current list.</p>
+    <p id="raCapabilityStatus" class="muted small" role="status" hidden></p>
+    <p class="ra-message" id="raMessage" role="status" aria-live="polite" hidden></p>
     <div id="raList" class="ra-list"></div>
     <section id="raCensusPanel" class="hidden ra-census" aria-label="RA block census">
       <div class="census-title">REGIONAL ANAESTHESIA BLOCK CENSUS</div><div class="card census-panel"><label class="ra-search"><span class="muted">Procedure year</span><select id="raCensusYear"></select></label><div id="raCensusMetrics" class="round-metrics"></div><h3>Monthly procedure cases</h3><div id="raMonthlyTrend"></div><h3>Named blocks — annual total</h3><div id="raCensusChart"></div></div>
@@ -427,9 +430,9 @@
   <section id="viewRegisterRA" class="view">
     <div class="section-title"><div><h2>Register RA patient</h2></div></div>
     <div class="card form-card ra-registration-panel">
-      <div class="ra-registration-head"><p id="raFormMessage" class="muted small" role="status" aria-live="polite">Open Register RA patient to load the original form.</p>
-        <div class="round-header-actions"><button type="button" id="raFormRetry" class="btn secondary compact-btn">Use original Google Form</button><a id="raFormExternal" class="btn secondary compact-btn hidden" target="_blank" rel="noopener noreferrer">Open original form ↗</a></div></div>
-      <button type="button" class="btn secondary compact-btn" id="raNativeLiveBtn">Native registration</button><button type="button" class="btn secondary compact-btn hidden" id="raNativePreviewBtn">Preview native registration</button><section id="raNativeLivePanel" class="card form-card hidden"><h3>Native RA registration</h3><p id="raNativeLiveStatus" class="muted small" role="status">Loading approved schema…</p><form id="raNativeLiveForm" class="hidden"><div id="raNativeLiveFields" class="form-grid"></div><div class="form-actions"><button id="raNativeLiveCancel" type="button" class="btn secondary">Cancel</button><button id="raNativeLiveSubmit" type="submit" class="btn">Register RA patient</button></div></form></section>
+      <div class="ra-registration-head"><p id="raFormMessage" class="muted small" role="status" aria-live="polite"></p>
+        <div class="round-header-actions"><button type="button" id="raFormRetry" hidden>Original form</button><a id="raFormExternal" class="btn secondary compact-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSfYZCsGkyXVzWlRGpbbLSke2lP05WnR_FeuPPk36N6pMWUCgw/viewform" target="_blank" rel="noopener noreferrer">Open original form ↗</a></div></div>
+      <button type="button" id="raNativeLiveBtn" hidden>Native registration</button><button type="button" class="btn secondary compact-btn hidden" id="raNativePreviewBtn">Preview native registration</button><section id="raNativeLivePanel" class="card form-card hidden"><h3>Native RA registration</h3><p id="raNativeLiveStatus" class="muted small" role="status">Loading approved schema…</p><form id="raNativeLiveForm" class="hidden"><div id="raNativeLiveFields" class="form-grid"></div><div class="form-actions"><button id="raNativeLiveCancel" type="button" class="btn secondary">Cancel</button><button id="raNativeLiveSubmit" type="submit" class="btn">Register RA patient</button></div></form></section>
       <section id="raNativePreview" class="hidden card form-card"></section><iframe id="raFormFrame" class="hidden" title="Original RA Google registration form" referrerpolicy="no-referrer"></iframe>
       <p class="muted small">Native registration is online only. The original Google Form remains available as a fallback. Verify a successful registration in RA Rounds.</p>
       <div class="form-actions"><button type="button" id="raFormBack" class="btn secondary">Back to RA Rounds</button></div>
@@ -441,10 +444,9 @@
 <nav class="bottomnav">
   <button class="navbtn active" data-view="Today"><span class="ico">⌂</span>APS</button>
   <button class="navbtn" data-view="RA"><span class="ico">RA</span>RA</button>
-  <button class="navbtn" data-view="Tools"><span class="ico">⌁</span>Tools</button>
   <button class="navbtn nav-register" data-view="Register"><span class="ico">＋</span>Register</button>
-  <button class="navbtn" data-view="Meds"><span class="ico">Rx</span>Meds</button>
-  <button class="navbtn" data-view="About"><span class="ico">ⓘ</span>About</button>
+  <button class="navbtn" data-view="Tools"><span class="ico">⌁</span>Tools</button>
+  <button class="navbtn" data-view="About"><span class="ico">ⓘ</span>Info</button>
 </nav>
 <div id="registrationChoice" class="ra-register-menu hidden" aria-label="Choose registration service">
   <button type="button" class="btn secondary" id="registerAPSChoice">Register APS patient</button>
@@ -555,8 +557,10 @@
 <button id="backToTop" class="back-to-top" aria-label="Back to top" title="Back to top">↑</button>
 <div id="saveError" class="save-error hidden"><span id="saveErrorText">Not saved — connection problem</span><button id="retrySave">Retry</button></div>
 <div id="toast" class="toast"></div>
-<script src="optimistic-sync.js?v=3.1.0-ra-fast" defer></script>
-<script src="ra.js?v=3.1.0-ra-fast" defer></script>
-<script src="app.js?v=3.1.0-ra-fast" defer></script>
+<script src="optimistic-sync.js?v=3.3.0-tools-info" defer></script>
+<script src="ra.js?v=3.3.0-tools-info" defer></script>
+<script src="app.js?v=3.3.0-tools-info" defer></script>
+<script src="ra-tools33.js?v=3.3.0-tools-info" defer></script>
+<script src="info33.js?v=3.3.0-tools-info" defer></script>
 </body>
 </html>
