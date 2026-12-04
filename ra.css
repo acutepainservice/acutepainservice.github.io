@@ -199,3 +199,10 @@
   .bottomnav .navbtn .v342-service-icon,.bottomnav .navbtn .v341-calculator{width:15px;height:15px;display:block;margin:0;flex:none}
   .back-to-top{bottom:calc(48px + env(safe-area-inset-bottom))}
 }
+
+/* v3.4.3: accessible atlas radio choices; retain existing figure styling. */
+#viewRATools .v343-map-picker{min-width:0;margin:0;padding:8px 12px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+#viewRATools .v343-map-picker legend{padding:0 4px;color:var(--muted);font-size:12px;font-weight:750}
+#viewRATools .v343-map-option{display:flex;align-items:center;gap:10px;min-height:40px;padding:5px 2px;color:var(--text);font-size:13px;cursor:pointer}
+#viewRATools .v343-map-option input[type=radio]{width:18px;height:18px;min-width:18px;margin:0;accent-color:var(--primary);flex:none;cursor:pointer}
+#viewRATools .v343-map-option:focus-within{outline:2px solid var(--primary);outline-offset:2px;border-radius:5px}
