@@ -1,13 +1,14 @@
 const HARD_CODED_API_URL = 'https://script.google.com/macros/s/AKfycbztZL9dngPMuQxtOcewNcvk138BHA6VrpMNKJh-zZBaFveF-JP6oL0hBgBOHmtXk4bvZg/exec';
 const SETTINGS_KEY='apsSettingsV126';
 const LEGACY_SETTINGS_KEY='apsSettingsV123';
-const DEFAULT_SETTINGS={theme:'system',defaultView:'cards',autoCollapse:false,sessionTimeout:8};
+const DEFAULT_SETTINGS={theme:'system',defaultView:'cards',raDefaultView:'cards',autoCollapse:false,sessionTimeout:8};
+function patientLayout(v){return v==='list'?'list':'cards';}
 function loadSettings(){
   try{
     const saved=localStorage.getItem(SETTINGS_KEY);
-    if(saved)return {...DEFAULT_SETTINGS,...JSON.parse(saved)};
+    if(saved){const cfg={...DEFAULT_SETTINGS,...JSON.parse(saved)};cfg.defaultView=patientLayout(cfg.defaultView);cfg.raDefaultView=patientLayout(cfg.raDefaultView);return cfg;}
     const legacy=JSON.parse(localStorage.getItem(LEGACY_SETTINGS_KEY)||'{}');
-    const migrated={...DEFAULT_SETTINGS,...legacy,defaultView:'cards',autoCollapse:false};
+    const migrated={...DEFAULT_SETTINGS,...legacy,defaultView:'cards',raDefaultView:patientLayout(legacy.raDefaultView),autoCollapse:false};
     localStorage.setItem(SETTINGS_KEY,JSON.stringify(migrated));
     return migrated;
   }catch(e){return {...DEFAULT_SETTINGS}}
@@ -16,7 +17,7 @@ const S={
   apiUrl:HARD_CODED_API_URL,
   token:sessionStorage.getItem('apsToken')||'',
   today:[],current:null,roundFilter:'all',modalityFilter:'',docUrl:'',
-  settings:loadSettings(),viewMode:sessionStorage.getItem('apsCurrentViewModeV126')||loadSettings().defaultView,
+  settings:loadSettings(),viewMode:['list','cards','census'].includes(sessionStorage.getItem('apsCurrentViewModeV126'))?sessionStorage.getItem('apsCurrentViewModeV126'):loadSettings().defaultView,
   scrollPositions:JSON.parse(sessionStorage.getItem('apsScrollPositions')||'{}'),
   wardOpen:JSON.parse(sessionStorage.getItem('apsWardOpen')||'{}'),
   patientOriginal:null,editOriginal:null,allowPop:false,retryFn:null,
@@ -232,7 +233,7 @@ async function api(action,data={}){
   if(!['syncPull','today','raRoundPull','ra31RoundPull','raBlockCensus','raQueueReview','raNextCapabilities','ra31Bootstrap','raDetail'].includes(action))touchActivity();if(S.token===requestToken)window.APSRA?.afterWrite?.(action,data,out);return out;
 }
 function lockApp(){window.APS33?.clear();window.APSRA?.clearAnnual();window.APSRA?.leave();patientDialogEpoch++;hideSaveError();resetPullSession();S.today=[];S.current=null;S.patientBase=null;S.editBase=null;S.patientOriginal=null;S.editOriginal=null;$('#patientDialog')?.close();$('#todayContent').replaceChildren();S.token='';sessionStorage.removeItem('apsToken');sessionStorage.removeItem(TODAY_SESSION_CACHE);$('#gate').classList.remove('hidden');$('#passwordInput').value='';setConnection(false);$('#syncBadge')?.classList.add('hidden')}
-async function login(){const password=$('#passwordInput').value;if(!password){toast('Enter the APS password');return}$('#loginBtn').disabled=true;try{const out=await fetch(S.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',password})}).then(r=>r.json());if(!out.ok)throw new Error(out.error||'Incorrect password');S.token=out.token;sessionStorage.setItem('apsToken',S.token);touchActivity();$('#gate').classList.add('hidden');showView('Today',{push:false,restore:false});history.replaceState({aps:true,type:'view',view:'Today'},'',routeHash('Today'));setConnection(true);setupOptimisticSync();await loadToday();}catch(e){toast(e.message,'error')}finally{$('#loginBtn').disabled=false}}
+async function login(){const password=$('#passwordInput').value;if(!password){toast('Enter the APS password');return}$('#loginBtn').disabled=true;try{const out=await fetch(S.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',password})}).then(r=>r.json());if(!out.ok)throw new Error(out.error||'Incorrect password');S.token=out.token;S.viewMode=patientLayout(S.settings.defaultView);sessionStorage.setItem('apsCurrentViewModeV126',S.viewMode);sessionStorage.setItem('apsToken',S.token);touchActivity();$('#gate').classList.add('hidden');showView('Today',{push:false,restore:false});history.replaceState({aps:true,type:'view',view:'Today'},'',routeHash('Today'));setConnection(true);setupOptimisticSync();await loadToday();}catch(e){toast(e.message,'error')}finally{$('#loginBtn').disabled=false}}
 
 function currentViewName(){const v=document.querySelector('.view.active');return v?v.id.replace(/^view/,''):'Today'}
 function routeHash(name){return '#'+String(name||'Today').toLowerCase()}
@@ -931,7 +932,7 @@ function openScale(kind,push=true){
   const screen=$('#scaleScreen');
   screen.classList.remove('scale-nrs','scale-faces','scale-flacc','scale-bromage','flacc-guidance-open');
   screen.classList.add('open','scale-'+kind);
-  if(kind==='nrs')renderNRS();if(kind==='faces')renderFaces();if(kind==='flacc')renderFLACC();if(kind==='bromage')renderBromage();
+  if(kind==='nrs')renderNRS();if(kind==='faces')renderFaces();if(kind==='flacc')renderFLACC();if(kind==='bromage')renderBromage();window.RA33?.scaleGuide?.(kind);
   if(push)history.pushState({aps:true,type:'scale',view:currentViewName(),kind},'','#scale-'+kind);
 }
 function zoomControls(kind){return `<div class="scale-zoom"><button class="iconbtn" data-zoom="down" aria-label="Reduce size">🔍−</button><span class="zoom-label" id="${kind}ZoomLabel">100%</span><button class="iconbtn" data-zoom="up" aria-label="Increase size">🔍+</button></div>`}
@@ -1062,8 +1063,8 @@ function renderMeds(){
   $('#medMoreBtn')?.addEventListener('click',()=>{S.medVisibleLimit+=30;renderMeds()});
   renderMedQuick();
 }
-function syncSettingsUI(){$('#settingsTheme').value=S.settings.theme;$('#settingsDefaultView').value=S.settings.defaultView;$('#settingsAutoCollapse').checked=!!S.settings.autoCollapse;$('#settingsSessionTimeout').value=String(S.settings.sessionTimeout)}
-function updateSetting(key,value){S.settings[key]=value;saveSettings();if(key==='theme')applyTheme();if(key==='defaultView'){S.viewMode=value;sessionStorage.setItem('apsCurrentViewModeV126',S.viewMode);if(currentViewName()==='Today')renderToday();}if(key==='autoCollapse'){S.wardOpen={};saveWardState();renderToday();}touchActivity()}
+function syncSettingsUI(){$('#settingsTheme').value=S.settings.theme;$('#settingsDefaultView').value=patientLayout(S.settings.defaultView);$('#settingsRADefaultView').value=patientLayout(S.settings.raDefaultView);$('#settingsAutoCollapse').checked=!!S.settings.autoCollapse;$('#settingsSessionTimeout').value=String(S.settings.sessionTimeout)}
+function updateSetting(key,value){if(key==='defaultView'||key==='raDefaultView')value=patientLayout(value);S.settings[key]=value;saveSettings();if(key==='theme')applyTheme();if(key==='defaultView'){S.viewMode=value;sessionStorage.setItem('apsCurrentViewModeV126',S.viewMode);if(currentViewName()==='Today')renderToday();}if(key==='raDefaultView')window.APSRA?.setDefaultView?.(value);if(key==='autoCollapse'){S.wardOpen={};saveWardState();renderToday();}touchActivity()}
 function checkSessionTimeout(){if(!S.token)return;const ms=(+S.settings.sessionTimeout||8)*3600000;if(Date.now()-S.lastActivity>ms){toast('Session timed out — app locked','error',2200);lockApp()}}
 
 /* Events */
@@ -1080,7 +1081,7 @@ $('#cancelPatientBtn')?.addEventListener('click',dismissPatientToList);bindPatie
 $('#closePatient').onclick=closePatientViaHistory;$('#editPatientBtn').onclick=()=>openPatientEdit(true);$('#editPatientForm').onsubmit=savePatientDetails;$('#cancelPatientEditBtn').onclick=cancelPatientEditViaHistory;$('#savePatientBtn').onclick=()=>saveCurrent(false);$('#saveNextBtn').onclick=()=>saveCurrent(true);$('#cancelDischargeBtn').onclick=cancelDischarge;$('#prevPatientBtn').onclick=()=>movePatient(-1);$('#nextPatientBtn').onclick=()=>movePatient(1);
 $('#registrationForm').onsubmit=registerPatient;$('#registrationForm').addEventListener('reset',()=>setTimeout(()=>{['raceOther','wardOther','modeOther'].forEach(id=>{$('#'+id).classList.add('hidden');$('#'+id).required=false})},0));
 $('#settingsBtn').onclick=()=>openSettings(true);$('#closeSettings').onclick=closeSettingsViaHistory;$('#logoutBtn').onclick=async()=>{try{if(S.token)await api('logout')}catch(e){}replaceOverlayWithViewState();$('#settingsDialog').close();lockApp()};
-$('#settingsTheme').onchange=e=>updateSetting('theme',e.target.value);$('#settingsDefaultView').onchange=e=>updateSetting('defaultView',e.target.value);$('#settingsAutoCollapse').onchange=e=>updateSetting('autoCollapse',e.target.checked);$('#settingsSessionTimeout').onchange=e=>updateSetting('sessionTimeout',+e.target.value);
+$('#settingsTheme').onchange=e=>updateSetting('theme',e.target.value);$('#settingsDefaultView').onchange=e=>updateSetting('defaultView',e.target.value);$('#settingsRADefaultView').onchange=e=>updateSetting('raDefaultView',e.target.value);$('#settingsAutoCollapse').onchange=e=>updateSetting('autoCollapse',e.target.checked);$('#settingsSessionTimeout').onchange=e=>updateSetting('sessionTimeout',+e.target.value);
 $$('[data-scale]').forEach(b=>b.onclick=()=>openScale(b.dataset.scale,true));$('#closeScale').onclick=closeScaleViaHistory;
 $('#opSwitchCalc').onclick=calcOpioidSwitch;$('#omeAddRow').onclick=()=>addOmeRow();$('#omeCalc').onclick=calcTotalOme;$('#bmiCalc').onclick=calcBMI;$('#ibwCalc').onclick=calcIBW;$('#cgCalc').onclick=calcCG;$('#ckdCalc').onclick=calcCKDEPI;$('#pedCalc').onclick=calcPed;
 $('#medSearch').oninput=()=>{S.medVisibleLimit=30;renderMeds()};$('#medCategory').onchange=()=>{S.medVisibleLimit=30;renderMeds()};
@@ -1119,6 +1120,7 @@ window.addEventListener('popstate',async e=>{
   else if(st.type==='settings'){showView(st.view||'Today',{push:false,restore:true,refresh:false});openSettings(false)}
 });
 $('#patientDialog').addEventListener('cancel',e=>{e.preventDefault();closePatientViaHistory()});$('#settingsDialog').addEventListener('cancel',e=>{e.preventDefault();closeSettingsViaHistory()});
+{const d=$('#settingsDialog');let outsideDown=false;const outside=e=>{const r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};d.addEventListener('pointerdown',e=>{outsideDown=outside(e);});d.addEventListener('pointercancel',()=>{outsideDown=false;});d.addEventListener('click',e=>{const close=outsideDown&&outside(e);outsideDown=false;if(close)closeSettingsViaHistory();});d.addEventListener('close',()=>{outsideDown=false;});}
 
 function bootstrap(){
   applyTheme();history.replaceState({aps:true,type:'view',view:'Today'},'',routeHash('Today'));

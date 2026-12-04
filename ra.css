@@ -148,3 +148,21 @@
 .ra34-selector-output p{margin:0;line-height:1.5}
 .ra34-selector-output strong{font-size:15px}
 @media(max-width:359px){#viewRATools .tool-content .calc-grid{grid-template-columns:1fr}.ra34-block-row{grid-template-columns:minmax(0,1fr) 90px}}
+
+/* v3.4.1: focused presentation updates. */
+#registrationChoice #registerChoiceNote:empty{display:none}
+.bottomnav .navbtn .v341-service-mark{font-size:23px;font-weight:850;line-height:1.1;display:block;letter-spacing:-.045em}
+.bottomnav .navbtn .v341-calculator{width:23px;height:24px;display:block;margin:0 auto 1px;color:inherit}
+.bottomnav .navbtn[data-view="Today"],.bottomnav .navbtn[data-view="RA"]{display:grid;place-content:center}
+#viewAbout .v341-report-table table{table-layout:fixed;width:100%}
+#viewAbout .v341-report-table th:first-child,#viewAbout .v341-report-table td:first-child{width:70%;white-space:normal;overflow-wrap:anywhere}
+#viewAbout .v341-report-table th:nth-child(2),#viewAbout .v341-report-table td:nth-child(2){width:30%;text-align:left;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#viewRATools .v341-guide,#viewTools .v341-guide,#scaleBody .v341-guide{margin:8px 0;font-size:12px;line-height:1.5}
+#viewRATools .v341-guide>summary,#viewTools .v341-guide>summary,#scaleBody .v341-guide>summary{font-size:12px;padding:8px 10px;cursor:pointer;font-weight:700;color:var(--primary)}
+.v341-guide .evidence-body p{margin:6px 0;color:var(--muted);line-height:1.5}
+.v341-anatomy{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px;display:grid;gap:8px}
+.v341-anatomy img{width:100%;max-height:720px;object-fit:contain;display:block;background:#fff;border-radius:6px}
+.v341-anatomy a{color:var(--primary);overflow-wrap:anywhere}
+#viewRegisterRA>.section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#viewRegisterRA .ra-registration-head:has(#raFormMessage:empty){display:none}
+#settingsDialog .v341-setting-title{font-size:14px;font-weight:800;margin:10px 0 0;color:var(--text)}

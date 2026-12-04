@@ -1,6 +1,6 @@
-const SHELL_CACHE='aps-rounds-shell-v3.4.0-ra-tools';
-const RUNTIME_CACHE='aps-rounds-runtime-v3.4.0-ra-tools';
-const SHELL=['./','./index.html','./app.css?v=3.4.0-ra-tools','./optimistic-sync.js?v=3.4.0-ra-tools','./app.js?v=3.4.0-ra-tools','./ra.js?v=3.4.0-ra-tools','./ra.css?v=3.4.0-ra-tools','./ra-tools33.js?v=3.4.0-ra-tools','./info33.js?v=3.4.0-ra-tools','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./apple-touch-icon.png'];
+const SHELL_CACHE='aps-rounds-shell-v3.4.1-ra-refine';
+const RUNTIME_CACHE='aps-rounds-runtime-v3.4.1-ra-refine';
+const SHELL=['./','./index.html','./app.css?v=3.4.1-ra-refine','./optimistic-sync.js?v=3.4.1-ra-refine','./app.js?v=3.4.1-ra-refine','./ra.js?v=3.4.1-ra-refine','./ra.css?v=3.4.1-ra-refine','./ra-tools33.js?v=3.4.1-ra-refine','./info33.js?v=3.4.1-ra-refine',"./assets/ra-anatomy/upper-limb.png","./assets/ra-anatomy/lower-limb.png","./assets/ra-anatomy/nysora-anterior.jpg","./assets/ra-anatomy/nysora-posterior.jpg",'./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 const staticPaths=new Set(SHELL.map(p=>new URL(p,self.registration.scope).pathname));
 const navPaths=new Set(['./','./index.html'].map(p=>new URL(p,self.registration.scope).pathname));
 self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL_CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));

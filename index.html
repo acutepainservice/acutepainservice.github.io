@@ -11,8 +11,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>APS Rounds</title>
-<link rel="stylesheet" href="app.css?v=3.4.0-ra-tools">
-<link rel="stylesheet" href="ra.css?v=3.4.0-ra-tools">
+<link rel="stylesheet" href="app.css?v=3.4.1-ra-refine">
+<link rel="stylesheet" href="ra.css?v=3.4.1-ra-refine">
 
 </head>
 <body>
@@ -415,7 +415,7 @@
       <div class="view-search-row"><div class="segment" id="raViewModeSeg" aria-label="RA list layout"><button type="button" id="raListMode" class="active" aria-pressed="true">List</button><button type="button" id="raCardMode" aria-pressed="false">Cards</button></div><label class="searchbox"><span>⌕</span><input type="search" id="raSearch" aria-label="Search RA records" placeholder="Name, RN, ward or block" autocomplete="off"></label></div>
       <div id="raVisibleCount" hidden></div>
     </div>
-    <div class="card pad hidden" id="raQueuePanel"><div class="round-header-actions"><span id="raQueueState" class="muted small">Preparing automatic sync…</span><button class="btn secondary compact-btn" type="button" id="raQueueUnlock">Recover previous queue</button><button class="btn secondary compact-btn hidden" type="button" id="raQueueLock">Lock queue</button></div><p class="muted small" id="raQueueHelp">Updates sync automatically on this approved device. Queued reviews are not completed until acknowledged.</p><div id="raQueueItems"></div></div>
+    <div class="card pad hidden" id="raQueuePanel"><div class="round-header-actions"><span id="raQueueState" class="muted small">Preparing automatic sync…</span><button class="btn secondary compact-btn" type="button" id="raQueueUnlock">Recover previous queue</button><button class="btn secondary compact-btn hidden" type="button" id="raQueueLock">Lock queue</button></div><p class="muted small" id="raQueueHelp">Queued reviews await master acknowledgement.</p><div id="raQueueItems"></div></div>
 <dialog id="raQueueDialog"><div class="modalhead"><h3>Protected RA review queue</h3></div><form id="raQueueUnlockForm" class="modalbody"><p class="muted small">Use only on an institutionally approved device. A separate passphrase protects pending clinical updates on this browser. It is not stored or recoverable. Keep it securely.</p><div class="field"><label for="raQueuePass">Queue passphrase (at least 12 characters)</label><input type="password" id="raQueuePass" minlength="12" required autocomplete="off"></div><p id="raQueueUnlockMessage" class="muted small" role="status"></p><div class="form-actions"><button type="button" id="raQueueCancel" class="btn secondary">Cancel</button><button type="submit" class="btn">Unlock / initialise</button></div></form></dialog>
 
     <p id="raCapabilityStatus" class="muted small" role="status" hidden></p>
@@ -428,10 +428,10 @@
   </section>
 
   <section id="viewRegisterRA" class="view">
-    <div class="section-title"><div><h2>Register RA patient</h2></div></div>
+    <div class="section-title"><div><h2>Register RA patient</h2></div><a id="raFormExternal" class="btn secondary compact-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSfYZCsGkyXVzWlRGpbbLSke2lP05WnR_FeuPPk36N6pMWUCgw/viewform" target="_blank" rel="noopener noreferrer">Open original form ↗</a></div>
     <div class="card form-card ra-registration-panel">
       <div class="ra-registration-head"><p id="raFormMessage" class="muted small" role="status" aria-live="polite"></p>
-        <div class="round-header-actions"><button type="button" id="raFormRetry" hidden>Original form</button><a id="raFormExternal" class="btn secondary compact-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSfYZCsGkyXVzWlRGpbbLSke2lP05WnR_FeuPPk36N6pMWUCgw/viewform" target="_blank" rel="noopener noreferrer">Open original form ↗</a></div></div>
+        <div class="round-header-actions"><button type="button" id="raFormRetry" hidden>Original form</button></div></div>
       <button type="button" id="raNativeLiveBtn" hidden>Native registration</button><button type="button" class="btn secondary compact-btn hidden" id="raNativePreviewBtn">Preview native registration</button><section id="raNativeLivePanel" class="card form-card hidden"><h3>Native RA registration</h3><p id="raNativeLiveStatus" class="muted small" role="status">Loading approved schema…</p><form id="raNativeLiveForm" class="hidden"><div id="raNativeLiveFields" class="form-grid"></div><div class="form-actions"><button id="raNativeLiveCancel" type="button" class="btn secondary">Cancel</button><button id="raNativeLiveSubmit" type="submit" class="btn">Register RA patient</button></div></form></section>
       <section id="raNativePreview" class="hidden card form-card"></section><iframe id="raFormFrame" class="hidden" title="Original RA Google registration form" referrerpolicy="no-referrer"></iframe>
       <p class="muted small">Native registration is online only. The original Google Form remains available as a fallback. Verify a successful registration in RA Rounds.</p>
@@ -442,16 +442,16 @@
 </main>
 
 <nav class="bottomnav">
-  <button class="navbtn active" data-view="Today"><span class="ico">⌂</span>APS</button>
-  <button class="navbtn" data-view="RA"><span class="ico">RA</span>RA</button>
+  <button class="navbtn active" data-view="Today" aria-label="APS"><span class="v341-service-mark">APS</span></button>
+  <button class="navbtn" data-view="RA" aria-label="RA"><span class="v341-service-mark">RA</span></button>
   <button class="navbtn nav-register" data-view="Register"><span class="ico">＋</span>Register</button>
-  <button class="navbtn" data-view="Tools"><span class="ico">⌁</span>Tools</button>
+  <button class="navbtn" data-view="Tools"><svg class="v341-calculator" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h1m3 0h1m3 0h1M8 15h1m3 0h1m3 0h1M8 19h1m3 0h1m3 0h1"/></svg>Tools</button>
   <button class="navbtn" data-view="About"><span class="ico">ⓘ</span>Info</button>
 </nav>
 <div id="registrationChoice" class="ra-register-menu hidden" aria-label="Choose registration service">
   <button type="button" class="btn secondary" id="registerAPSChoice">Register APS patient</button>
   <button type="button" class="btn secondary" id="registerRAChoice">Register RA patient</button>
-  <div class="muted small" id="registerChoiceNote" role="status">Loading registration link…</div>
+  <div class="muted small" id="registerChoiceNote" role="status"></div>
 </div>
 
 
@@ -537,7 +537,7 @@
   <div class="modalhead"><button class="iconbtn" id="closeSettings">←</button><h3>Settings</h3></div>
   <div class="modalbody settings-body">
     <div class="setting-row"><div><b>Appearance</b><span>Follow system theme or choose light/dark.</span></div><select id="settingsTheme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
-    <div class="setting-row"><div><b>Default patient view</b><span>View used when a new PWA session starts.</span></div><select id="settingsDefaultView"><option value="list">List</option><option value="cards">Cards</option><option value="census">Census</option></select></div>
+    <div class="v341-setting-title">Default patient view</div><div class="setting-row"><div><b>APS patient list</b><span>Default layout for APS rounds.</span></div><select id="settingsDefaultView" aria-label="APS patient list"><option value="list">List</option><option value="cards">Cards</option></select></div><div class="setting-row"><div><b>RA patient list</b><span>Default layout for RA rounds.</span></div><select id="settingsRADefaultView" aria-label="RA patient list"><option value="list">List</option><option value="cards">Cards</option></select></div>
     <label class="setting-row toggle-row"><div><b>Auto-collapse completed wards</b><span>Pending wards open automatically; completed wards start collapsed.</span></div><input id="settingsAutoCollapse" type="checkbox"></label>
     <div class="setting-row"><div><b>Session timeout</b><span>Automatically lock after inactivity.</span></div><select id="settingsSessionTimeout"><option value="1">1 hour</option><option value="4">4 hours</option><option value="8">8 hours</option></select></div>
     <div class="form-actions"><button class="btn danger" id="logoutBtn">Lock app</button></div>
@@ -557,10 +557,10 @@
 <button id="backToTop" class="back-to-top" aria-label="Back to top" title="Back to top">↑</button>
 <div id="saveError" class="save-error hidden"><span id="saveErrorText">Not saved — connection problem</span><button id="retrySave">Retry</button></div>
 <div id="toast" class="toast"></div>
-<script src="optimistic-sync.js?v=3.4.0-ra-tools" defer></script>
-<script src="ra.js?v=3.4.0-ra-tools" defer></script>
-<script src="app.js?v=3.4.0-ra-tools" defer></script>
-<script src="ra-tools33.js?v=3.4.0-ra-tools" defer></script>
-<script src="info33.js?v=3.4.0-ra-tools" defer></script>
+<script src="optimistic-sync.js?v=3.4.1-ra-refine" defer></script>
+<script src="ra.js?v=3.4.1-ra-refine" defer></script>
+<script src="app.js?v=3.4.1-ra-refine" defer></script>
+<script src="ra-tools33.js?v=3.4.1-ra-refine" defer></script>
+<script src="info33.js?v=3.4.1-ra-refine" defer></script>
 </body>
 </html>
