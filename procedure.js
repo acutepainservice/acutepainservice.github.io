@@ -1,32 +1,22 @@
 (function(root){
 'use strict';
-const groups=root.APSProcedureTemplates, ex=root.APSProcedureExport, config=root.APSProcedureConfig;
+const ex=root.APSProcedureExport, config=root.APSProcedureConfig;
 const host=document.getElementById('procedureRoot');if(!host)return;
 const q=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;};
 const register=root.APSProcedureRegister;
-const referenceTemplates=groups.flatMap(g=>g.templates).filter(t=>t.type!=='custom');
-// These template titles correspond to supplied dictations. Keep a reference-only option
-// only for genuinely different or missing methods, never substitute a different technique.
-const represented={
- '0-0':'Cervical Interlaminar Epidural Steroid Injection','0-3':'Thoracic Interlaminar Epidural Steroid Injection','0-5':'Lumbar Interlaminar Epidural Steroid Injection','0-8':'Caudal Epidural Steroid Injection with Catheter',
- '1-0':'Cervical Facet Intra-Articular Injection','1-2':'Cervical Medial Branch Nerve Blocks','1-4':'Cervical Medial Branch Radiofrequency Ablation','1-7':'Lumbar/Thoracic Medial Branch Nerve Blocks','1-8':'Lumbar/Lumbosacral Medial Branch Radiofrequency Ablation',
- '2-0':'Sacroiliac Joint Injection with Fluoroscopy','3-0':'Glenohumeral Injection with Fluoroscopy','3-2':'Genicular Nerve Diagnostic Block','3-3':'Genicular Nerve Radiofrequency Ablation','3-6':'Greater Trochanteric Bursa Injection with Fluoroscopy','3-8':'Piriformis Injection with Fluoroscopy',
- '4-2':'Lumbar Sympathetic Block','4-4':'Ganglion Impar Block with Fluoroscopy'
-};
-const manualReferences=referenceTemplates;
 const cacheKey='apsPublicProcedureTemplatesV1';
 let templateState={items:[],rejected:0}, templateSource='not loaded', templateGeneration=0, selectedTemplate='';
 let genericCached=false;
 try{const raw=localStorage.getItem(cacheKey);if(raw){const parsed=JSON.parse(raw);templateState=register.records(parsed);templateSource='cached public templates';genericCached=true;}}catch(_){}
 
-const lookup=id=>templateState.items.find(t=>t.id===id)||(id.startsWith('reference:')?manualReferences.find(t=>'reference:'+t.id===id):null);
+const lookup=id=>templateState.items.find(t=>t.id===id);
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const fields=[
  ['ward','WAD'],['unit','UNIT'],['date','TARIKH PEMBEDAHAN',true,'date'],['start','MASA MULA','','time'],['end','MASA TAMAT','','time'],
  ['name','NAMA',true,'text','proc-wide'],['rn','No. PEND',true],['ic','No. K/P'],['race','K/ETNIK'],['sex','JANTINA','','select'],['phone','NO. TEL','','tel','proc-wide'],['address','ALAMAT','','area','proc-wide'],
  ['surgeon','SURGEON',true],['assistants','ASSISTANTS'],['anaesthetist','ANAESTHETIST','','text','proc-wide'],['diagnosis','PREOPERATIVE DIAGNOSIS / INDICATION',true,'area','proc-wide'],['operation','OPERATION',true,'area','proc-wide'],
- ['operative','OPERATIVE DETAILS',true,'area','proc-wide'],['specimen','SPECIMEN','','text','proc-wide'],['instructions','Post operative instructions / continuation','','area','proc-wide']
+ ['operative','OPERATIVE DETAILS',true,'area','proc-wide'],['specimen','SPECIMEN','','text','proc-wide'],['instructions','POST OPERATIVE INSTRUCTION','','area','proc-wide']
 ];
 let dirty=false, revision=0, epoch=0, token='', tokenExpiry=0, saved=null, busy=false, gisReady=false, gisLoading=false, aborter=null, previewTimer=null;
 const fieldMap=new Map(fields.map(f=>[f[0],f]));
@@ -39,14 +29,10 @@ function authorised(){return !!(typeof S!=='undefined'&&S.token&&q('gate').class
 function edit(){dirty=true;revision++;q('procReview').checked=false;status('Unsaved changes. Review before exporting or saving.');clearTimeout(previewTimer);q('procPreview').replaceChildren(el('p','Select “Preview” to refresh the operation sheet.','proc-note'));updateButtons();}
 function paintTemplates(){
  const select=q('proc_template'),old=selectedTemplate;select.replaceChildren(new Option('Custom / no template',''));
- const dictations=el('optgroup');dictations.label='Dictation templates — '+templateSource;
+ const dictations=el('optgroup');dictations.label='Dictation templates';
  templateState.items.forEach(t=>dictations.append(new Option(t.title,t.id)));
  if(dictations.childElementCount)select.append(dictations);
  else if(templateSource!=='Google Sheets'){const unavailable=new Option(templateSource==='not loaded'?'Loading dictation templates…':'Dictation feed unavailable — refresh when online','__unavailable');unavailable.disabled=true;select.append(unavailable);}
- const refs=el('optgroup');refs.label='Other procedures — manual documentation';
- const actual=new Set(templateState.items.map(t=>register.key(t.title)));
- manualReferences.filter(t=>!actual.has(register.key(t.title))&&(!represented[t.id]||!actual.has(register.key(represented[t.id])))).forEach(t=>refs.append(new Option(t.title,'reference:'+t.id)));
- if(refs.childElementCount)select.append(refs);
  if(old&&!Array.from(select.options).some(o=>o.value===old))select.append(new Option('Current draft (template no longer listed)',old));
  select.value=old;
  select.title=templateSource==='Google Sheets'?'Updated from APS Google Sheets.':genericCached?'Showing cached public templates; refresh when online.':'Google Sheets templates unavailable; use manual entry and refresh when online.';
@@ -71,7 +57,7 @@ function chooseTemplate(){
  const t=lookup(id);if(!t){select.value=selectedTemplate;return;}
  const targets=['diagnosis','operation','operative'].map(k=>q('proc_'+k));
  if(targets.some(x=>x.value.trim())&&!confirm('Replace the current diagnosis, operation and operative details with this template? Patient identifiers and team details will be kept.')){select.value=selectedTemplate;return;}
- const draft=id.startsWith('reference:')?register.note({title:t.title,operation:t.title}):register.note(t);
+ const draft=register.note(t);
  for(const k of ['diagnosis','operation','operative'])q('proc_'+k).value=draft[k];
  selectedTemplate=id;edit();
  status('Draft template inserted. Replace every placeholder and verify all medications, actions and outcomes before confirming clinician review.');
@@ -87,7 +73,8 @@ function validated(){
 }
 function updateButtons(){for(const id of ['procPrint','procDocx','procPdf','procSave','procNew'])q(id).disabled=busy; q('procSave').disabled=busy; q('procSave').textContent=busy?'Working…':'Save to Google Drive';}
 function setBusy(b){busy=b;updateButtons()}
-function reset(force=false){if(!force&&dirty&&!confirm('Clear this note and all unsaved details?'))return;epoch++;aborter?.abort();aborter=null;busy=false;token='';tokenExpiry=0;saved=null;selectedTemplate='';q('procForm').reset();q('proc_date').value=today();q('proc_unit').value='Acute Pain Service';q('procReview').checked=false;paintTemplates();dirty=false;revision++;q('procPreview').replaceChildren(el('p','Preview the completed note before exporting.','proc-note'));status('New note. Patient information is kept only in this session until you save or export.');updateButtons();}
+function confirmUnsaved(){return !dirty||confirm('You have not saved the latest note to Google Drive yet. Are you sure you want to proceed without saving?');}
+function reset(force=false){if(!force&&!confirmUnsaved())return;epoch++;aborter?.abort();aborter=null;busy=false;token='';tokenExpiry=0;saved=null;selectedTemplate='';q('procForm').reset();q('proc_date').value=today();q('proc_unit').value='Acute Pain Service';q('procReview').checked=false;paintTemplates();dirty=false;revision++;q('procPreview').replaceChildren(el('p','Preview the completed note before exporting.','proc-note'));status('New note. Patient information is kept only in this session until you save or export.');updateButtons();}
 function build(){
  const h=el('div','','proc-layout'),form=el('form');form.id='procForm';form.autocomplete='off';form.onsubmit=e=>e.preventDefault();
  const identity=el('div','','proc-identity');const left=grid(['ward','unit','date','start','end']);left.classList.add('proc-left');const right=grid(['name','rn','ic','race','sex','phone','address']);identity.append(left,right);
@@ -97,7 +84,7 @@ function build(){
  ['diagnosis','operation'].forEach(key=>inputField(fieldMap.get(key),operation));form.append(card('Operation',operation));
  const details=grid(['operative']);form.append(card('Operative details',details));
  form.append(card('Specimen',grid(['specimen'])));
- const second=grid(['instructions']);second.append(el('p','The second page provides space for additional details and post-operative instructions. Surgeon is copied from page 1; signature remains blank for signing.','proc-note proc-wide'));form.append(card('Continuation & signature (page 2)',second));
+ const second=grid(['instructions']);second.append(el('p','Page 2 contains post-operative instructions. Surgeon is copied from page 1; signature remains blank for signing.','proc-note proc-wide'));form.append(card('Post-operative instruction & signature (page 2)',second));
  const confirmLabel=el('label','','proc-confirm');const check=el('input');check.id='procReview';check.type='checkbox';confirmLabel.append(check,el('span','I have reviewed the patient identity, procedure details, medicines, findings and post-operative instructions. This reflects the actual procedure performed.'));form.append(card('Clinician review',confirmLabel));
  const out=el('aside','','proc-output');const tools=el('div');const info=el('p','Generate an editable Word document or a printable A4 PDF. Saving to Drive requires the approved APS Google account.','proc-note');tools.append(info);const actions=el('div','','proc-actions');
  for(const [id,label,fn,secondary] of [['procPreviewBtn','Preview',preview,true],['procSave','Save to Google Drive',save,false],['procPrint','Print',()=>localExport('print'),true],['procDocx','Save DOCX',()=>localExport('docx'),true],['procPdf','Save PDF',()=>localExport('pdf'),true],['procNew','New / Clear',()=>reset(),true]]){const b=button(label,fn,secondary);b.id=id;actions.append(b)}
@@ -112,7 +99,7 @@ const scope='https://www.googleapis.com/auth/drive.file https://www.googleapis.c
 function loadGIS(){if(!config.googleClientId||gisReady||gisLoading)return;gisLoading=true;const script=el('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.onload=()=>{gisLoading=false;gisReady=!!root.google?.accounts?.oauth2};script.onerror=()=>{gisLoading=false;script.remove()};document.head.append(script);}
 function auth(){return new Promise((resolve,reject)=>{if(token&&Date.now()<tokenExpiry-60000)return resolve(token);if(!gisReady){loadGIS();return reject(Error('Google sign-in is not ready. Check the connection and try Save again.'));}const t=google.accounts.oauth2.initTokenClient({client_id:config.googleClientId,scope,login_hint:config.driveAccount,callback:res=>{if(res.error||!res.access_token)return reject(Error('Google authorization did not complete.'));if(!google.accounts.oauth2.hasGrantedAllScopes(res,...scope.split(' ')))return reject(Error('Required Drive and account permissions were not granted.'));resolve(res.access_token);},error_callback:()=>reject(Error('Google sign-in was cancelled or blocked.'))});t.requestAccessToken({prompt:'select_account'});});}
 async function save(){
- let d;try{d=validated();if(!config.googleClientId)throw Error('Google Drive is not configured. Ask the APS administrator to complete OAuth setup in SETUP.md. Local DOCX and PDF are available.');if(!navigator.onLine)throw Error('Offline — Drive cannot be saved.');if(saved&&saved.rn!==d.rn)throw Error('Patient RN changed. Start a new note before saving for another patient.');if(saved&&saved.rev===revision){status('Already saved to APS Google Drive.');q('procDriveLink').href='https://drive.google.com/open?id='+encodeURIComponent(saved.id);q('procDriveLink').hidden=false;return;}if(saved?.uncertain)throw Error('Previous upload outcome is unknown. Check Drive before starting a new note to avoid duplicate records.');}catch(err){return status(err.message,true);}
+ let d;try{d=validated();if(!config.googleClientId)throw Error('Google Drive is not configured. Ask the APS administrator to complete OAuth setup. Local DOCX and PDF are available.');if(!navigator.onLine)throw Error('Offline — Drive cannot be saved.');if(saved&&saved.rn!==d.rn)throw Error('Patient RN changed. Start a new note before saving for another patient.');if(saved&&saved.rev===revision){status('Already saved to APS Google Drive.');q('procDriveLink').href='https://drive.google.com/open?id='+encodeURIComponent(saved.id);q('procDriveLink').hidden=false;return;}if(saved?.uncertain)throw Error('Previous upload outcome is unknown. Check Drive before starting a new note to avoid duplicate records.');}catch(err){return status(err.message,true);}
  const e=epoch,rev=revision;setBusy(true);status('Authorising APS Google Drive…');aborter=new AbortController();const signal=aborter.signal;let uploadStarted=false;
  try{
  const access=await auth();if(e!==epoch||rev!==revision)return;
@@ -127,6 +114,6 @@ async function save(){
  if(e!==epoch)return;saved={id:result.id,rn:d.rn,rev};dirty=revision!==rev;status('Saved to APS Google Drive: '+meta.name+(dirty?' · Newer changes are not yet saved.':''));q('procDriveLink').href='https://drive.google.com/open?id='+encodeURIComponent(result.id);q('procDriveLink').hidden=false;
  }catch(err){if(e===epoch){if(uploadStarted&&!saved?.id)saved={uncertain:true,rn:d.rn};status((uploadStarted?'Upload outcome may be uncertain. Check Google Drive before retrying. ':'')+err.message,true)}}finally{if(e===epoch){aborter=null;setBusy(false)}}
 }
-build();refreshTemplates();root.APSProcedure={clear(){reset(true)},enter(){loadGIS();refreshTemplates()},dirty(){return dirty}};
+build();refreshTemplates();root.APSProcedure={clear(){reset(true)},enter(){loadGIS();refreshTemplates()},dirty(){return dirty},confirmUnsaved};
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 })(window);

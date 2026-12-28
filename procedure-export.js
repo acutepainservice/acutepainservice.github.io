@@ -58,22 +58,26 @@ function overlayHeader(ctx,d){
  fieldMulti(ctx,d.operation,46,326,521,339,'OPERATION',{firstX:111});
  fieldLine(ctx,d.specimen,105,777.5,521,'SPECIMEN');
 }
-function pagePlan(d,ctx){font(ctx);const details=val(narrative(d));const opLines=details?wrap(ctx,details,474):[];const pages=[{kind:1,lines:opLines.splice(0,31)}];
- const continuation=[];if(opLines.length)continuation.push('OPERATIVE DETAILS (CONTINUED):',...opLines);
- if(val(d.instructions)){if(continuation.length)continuation.push('');continuation.push('POST OPERATIVE INSTRUCTIONS:',...wrap(ctx,d.instructions,474));}
- // The source has a separate continuation/signature page even for a short note.
- do{pages.push({kind:2,lines:continuation.splice(0,54)})}while(continuation.length);
+function pagePlan(d,ctx){
+ font(ctx);const details=val(narrative(d)),opLines=details?wrap(ctx,details,474):[];
+ const instructions=val(d.instructions)?wrap(ctx,d.instructions,474):[];
+ const pages=[{kind:1,lines:opLines.splice(0,31)},{kind:2,heading:'POST OPERATIVE INSTRUCTION:',lines:instructions.splice(0,54)}];
+ // Page two is reserved for postoperative instructions, exactly as on the revised form.
+ // Additional pages preserve every line without overlaying the fixed label or signature box.
+ while(instructions.length)pages.push({kind:3,heading:'POST OPERATIVE INSTRUCTION (CONTINUED):',lines:instructions.splice(0,54)});
+ while(opLines.length)pages.push({kind:3,heading:'OPERATIVE DETAILS (CONTINUED):',lines:opLines.splice(0,54)});
  return pages;
 }
 async function renderPages(d){
  d=printData(d);
  const [first,second]=await Promise.all([asset('procedure-form-1.png'),asset('procedure-form-2.png')]), plan=pagePlan(d,makeCanvas(1).ctx);
  return plan.map((p,i)=>{const {c,ctx}=makeCanvas();ctx.drawImage((p.kind===1?first:second).im,0,0,W,H);if(p.kind===1)overlayHeader(ctx,d);
- font(ctx);p.lines.forEach((line,j)=>ctx.fillText(line,46,(p.kind===1?371.3:58.3)+j*LEAD));
- if(p.kind===2){
+ if(p.kind===3){ctx.fillStyle='#fff';ctx.fillRect(44,46,480,16);ctx.fillStyle='#000';font(ctx,10);ctx.fillText(p.heading,46,58.3);}
+ font(ctx);p.lines.forEach((line,j)=>ctx.fillText(line,46,(p.kind===1?371.3:71)+j*LEAD));
+ if(p.kind!==1){
   // Add the identity on continuation pages to keep detached pages attributable.
   if(i>1){font(ctx,9,true);ctx.fillText('No. PEND: '+val(d.rn)+'  |  '+val(d.name)+'  |  Page '+(i+1)+' / '+plan.length,46,37,474);}
-  if(i===plan.length-1)fieldLine(ctx,d.surgeon,101,770.4,302,'SURGEON');
+  if(p.kind===2||i===plan.length-1)fieldLine(ctx,d.surgeon,101,781.9,302,'SURGEON');
  }
  return c;});
 }
@@ -125,7 +129,7 @@ async function makeDOCX(d){
  for(let i=1;i<plan.length;i++){
   const p=plan[i],last=i===plan.length-1;
   body+=para(i>1?'No. PEND: '+val(d.rn)+'  |  '+val(d.name)+'  |  Page '+(i+1)+' / '+plan.length:'',false,i>1?18:2,{line:i>1?178:168,pageBreak:true});
-  body+=table([5330,4390],[tr([tc(para(p.lines.join('\n'),false,19,{line:254}),9720,{span:2})],712),tr([tc(field('SURGEON:',last?d.surgeon:''),5330),tc(para('SIGNATURE:',false,20),4390)],33.5)]);
+  body+=table([5330,4390],[tr([tc(para(p.heading,false,20,{line:254})+para(p.lines.join('\n'),false,19,{line:254}),9720,{span:2})],723.5),tr([tc(field('SURGEON:',p.kind===2||last?d.surgeon:''),5330),tc(para('SIGNATURE:',false,20),4390)],33.5)]);
  }
  return zip({
  '[Content_Types].xml':X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',

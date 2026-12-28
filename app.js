@@ -237,9 +237,9 @@ async function login(){const password=$('#passwordInput').value;if(!password){to
 
 function currentViewName(){const v=document.querySelector('.view.active');return v?v.id.replace(/^view/,''):'Today'}
 function routeHash(name){return '#'+String(name||'Today').toLowerCase()}
-function showView(name,{push=true,restore=true,refresh=false}={}){
+function showView(name,{push=true,restore=true,refresh=false,procedureConfirmed=false}={}){
   const target=$('#view'+name);if(!target)return;
-  const previous=currentViewName();if(previous==='RegisterRA'&&name!=='RegisterRA'&&window.APSRA?.nativeLeave?.()===false)return;if(previous==='RA'&&name!=='RA'&&window.APSRA?.suspend?.()===false)return;if(previous!==name)saveScroll(previous);
+  const previous=currentViewName();if(previous==='Procedure'&&name!=='Procedure'&&!procedureConfirmed&&window.APSProcedure?.confirmUnsaved?.()===false)return false;if(previous==='RegisterRA'&&name!=='RegisterRA'&&window.APSRA?.nativeLeave?.()===false)return;if(previous==='RA'&&name!=='RA'&&window.APSRA?.suspend?.()===false)return;if(previous!==name)saveScroll(previous);
   $$('.view').forEach(v=>v.classList.remove('active'));target.classList.add('active');
   $$('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.view===name||b.dataset.view==='Tools'&&['Meds','RATools','Procedure'].includes(name)));
   $('#appTitle').textContent=name==='Today'?'APS Rounds':name==='RA'?'RA Rounds':name==='RegisterRA'?'Register RA patient':name==='About'?'Info':['Tools','RATools','Meds','Procedure'].includes(name)?'Tools':name;
@@ -251,6 +251,7 @@ function showView(name,{push=true,restore=true,refresh=false}={}){
   if(name==='Meds')ensureMedsLoaded().then(()=>renderMeds()).catch(e=>{$('#medList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
   if(push&&(previous!==name||history.state?.type!=='view'))history.pushState({aps:true,type:'view',view:name},'',routeHash(name));
   if(restore)restoreScroll(name);
+  return true;
 }
 function replaceOverlayWithViewState(){const st=history.state;if(st?.aps&&['patient','patientEdit','scale','settings'].includes(st.type)){const view=st.view||currentViewName();history.replaceState({aps:true,type:'view',view},'',routeHash(view));}}
 function closeScaleViaHistory(){if(history.state?.aps&&history.state.type==='scale')history.back();else $('#scaleScreen').classList.remove('open')}
@@ -1080,7 +1081,7 @@ $('#openDocBtn').onclick=()=>{if(S.docUrl)window.open(S.docUrl,'_blank','noopene
 $('#cancelPatientBtn')?.addEventListener('click',dismissPatientToList);bindPatientBackdrop($('#patientDialog'));
 $('#closePatient').onclick=closePatientViaHistory;$('#editPatientBtn').onclick=()=>openPatientEdit(true);$('#editPatientForm').onsubmit=savePatientDetails;$('#cancelPatientEditBtn').onclick=cancelPatientEditViaHistory;$('#savePatientBtn').onclick=()=>saveCurrent(false);$('#saveNextBtn').onclick=()=>saveCurrent(true);$('#cancelDischargeBtn').onclick=cancelDischarge;$('#prevPatientBtn').onclick=()=>movePatient(-1);$('#nextPatientBtn').onclick=()=>movePatient(1);
 $('#registrationForm').onsubmit=registerPatient;$('#registrationForm').addEventListener('reset',()=>setTimeout(()=>{['raceOther','wardOther','modeOther'].forEach(id=>{$('#'+id).classList.add('hidden');$('#'+id).required=false})},0));
-$('#settingsBtn').onclick=()=>openSettings(true);$('#closeSettings').onclick=closeSettingsViaHistory;$('#logoutBtn').onclick=async()=>{try{if(S.token)await api('logout')}catch(e){}replaceOverlayWithViewState();$('#settingsDialog').close();lockApp()};
+$('#settingsBtn').onclick=()=>openSettings(true);$('#closeSettings').onclick=closeSettingsViaHistory;$('#logoutBtn').onclick=async()=>{if(window.APSProcedure?.confirmUnsaved?.()===false)return;try{if(S.token)await api('logout')}catch(e){}replaceOverlayWithViewState();$('#settingsDialog').close();lockApp()};
 $('#settingsTheme').onchange=e=>updateSetting('theme',e.target.value);$('#settingsDefaultView').onchange=e=>updateSetting('defaultView',e.target.value);$('#settingsRADefaultView').onchange=e=>updateSetting('raDefaultView',e.target.value);$('#settingsAutoCollapse').onchange=e=>updateSetting('autoCollapse',e.target.checked);$('#settingsSessionTimeout').onchange=e=>updateSetting('sessionTimeout',+e.target.value);
 $$('[data-scale]').forEach(b=>b.onclick=()=>openScale(b.dataset.scale,true));$('#closeScale').onclick=closeScaleViaHistory;
 $('#opSwitchCalc').onclick=calcOpioidSwitch;$('#omeAddRow').onclick=()=>addOmeRow();$('#omeCalc').onclick=calcTotalOme;$('#bmiCalc').onclick=calcBMI;$('#ibwCalc').onclick=calcIBW;$('#cgCalc').onclick=calcCG;$('#ckdCalc').onclick=calcCKDEPI;$('#pedCalc').onclick=calcPed;
@@ -1104,6 +1105,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentVi
 window.addEventListener('pageshow',()=>{if(S.token&&currentViewName()==='Today'&&Date.now()-S.lastLoad>30000)loadToday({preserveScroll:true,background:true})});
 
 window.addEventListener('popstate',async e=>{
+  const next=e.state;const leavesProcedure=currentViewName()==='Procedure'&&(!next?.aps||next.view!=='Procedure');
+  if(leavesProcedure&&window.APSProcedure?.confirmUnsaved?.()===false){history.pushState({aps:true,type:'view',view:'Procedure'},'',routeHash('Procedure'));return;}
   if(window.APSRA?.pop(e))return;
   if($('#patientDialog').open&&(patientEditDirty()||patientDirty())&&!S.allowPop){
     const editing=patientEditMode(),currentState={aps:true,type:editing?'patientEdit':'patient',view:currentViewName(),key:S.current?._key};
@@ -1113,11 +1116,11 @@ window.addEventListener('popstate',async e=>{
     return
   }
   if($('#patientDialog').open)$('#patientDialog').close();if($('#settingsDialog').open)$('#settingsDialog').close();$('#scaleScreen').classList.remove('open');const st=e.state;if(!st?.aps)return;
-  if(st.type==='view')showView(st.view||'Today',{push:false,restore:true,refresh:false});
-  else if(st.type==='patient'){showView(st.view||'Today',{push:false,restore:true,refresh:false});openPatient(st.key,false)}
-  else if(st.type==='patientEdit'){showView(st.view||'Today',{push:false,restore:true,refresh:false});openPatient(st.key,false);openPatientEdit(false)}
-  else if(st.type==='scale'){showView(st.view||'Tools',{push:false,restore:true,refresh:false});openScale(st.kind,false)}
-  else if(st.type==='settings'){showView(st.view||'Today',{push:false,restore:true,refresh:false});openSettings(false)}
+  if(st.type==='view')showView(st.view||'Today',{push:false,restore:true,refresh:false,procedureConfirmed:leavesProcedure});
+  else if(st.type==='patient'){showView(st.view||'Today',{push:false,restore:true,refresh:false,procedureConfirmed:leavesProcedure});openPatient(st.key,false)}
+  else if(st.type==='patientEdit'){showView(st.view||'Today',{push:false,restore:true,refresh:false,procedureConfirmed:leavesProcedure});openPatient(st.key,false);openPatientEdit(false)}
+  else if(st.type==='scale'){showView(st.view||'Tools',{push:false,restore:true,refresh:false,procedureConfirmed:leavesProcedure});openScale(st.kind,false)}
+  else if(st.type==='settings'){showView(st.view||'Today',{push:false,restore:true,refresh:false,procedureConfirmed:leavesProcedure});openSettings(false)}
 });
 $('#patientDialog').addEventListener('cancel',e=>{e.preventDefault();closePatientViaHistory()});$('#settingsDialog').addEventListener('cancel',e=>{e.preventDefault();closeSettingsViaHistory()});
 {const d=$('#settingsDialog');let outsideDown=false;const outside=e=>{const r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};d.addEventListener('pointerdown',e=>{outsideDown=outside(e);});d.addEventListener('pointercancel',()=>{outsideDown=false;});d.addEventListener('click',e=>{const close=outsideDown&&outside(e);outsideDown=false;if(close)closeSettingsViaHistory();});d.addEventListener('close',()=>{outsideDown=false;});}
