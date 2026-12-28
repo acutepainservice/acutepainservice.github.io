@@ -31,3 +31,5 @@
 #viewProcedure #proc_operative{min-height:230px;line-height:1.5}
 #viewProcedure #proc_instructions{min-height:150px}
 @media(max-width:600px){#viewProcedure .proc-identity{grid-template-columns:1fr}}
+#viewProcedure #proc_operative{min-height:340px;line-height:1.5}
+#viewProcedure #proc_operation,#viewProcedure #proc_diagnosis{min-height:80px}

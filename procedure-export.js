@@ -6,16 +6,25 @@ const safe=s=>String(s||'').replace(/[\\/:*?"<>|\x00-\x1F]/g,'-').replace(/\s+/g
 const datePrint=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return s||'';const [y,m,d]=s.split('-');return d+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(m)-1]+'-'+y};
 const timePrint=s=>String(s||'').replace(':','');
 const val=s=>String(s??'').trim();
-function filename(d){const clean=safe(d.operation)||'Procedure';return [safe(d.date),safe(d.name).slice(0,85),clean.slice(0,115)].join('_').slice(0,220);}
+function filename(d){const clean=safe(String(d.operation||'').split(/\n/)[0])||'Procedure';return [safe(d.date),safe(d.name).slice(0,85),clean.slice(0,115)].join('_').slice(0,220);}
 // One narrative area, matching the hospital operation-sheet template.
-function narrative(d){
- const operations=(d.blocks||[]).filter(b=>val(b.title)||val(b.technique)||(b.details||[]).some(x=>val(x.value))).map((b,i,all)=>[
-  (all.length>1?(i+1)+') ':'')+val(b.title),
-  ...(b.details||[]).filter(x=>val(x.value)).map(x=>x.label+': '+val(x.value)),
-  val(b.technique)
- ].filter(Boolean).join('\n')).join('\n\n');
- return [['IV MEDICATIONS GIVEN DURING PROCEDURE',d.iv],['MEDICATIONS INJECTED',d.injected],['LOCAL ANAESTHETIC INJECTED',d.local],['Consent / time-out / preparation',d.prep],['',d.operative],['',operations],['Estimated blood loss',d.ebl],['Complications / tolerance',d.complications],['Pre-procedure pain score',d.prePain],['Post-procedure pain score',d.postPain]]
-  .filter(([,v])=>val(v)).map(([k,v])=>(k?k+': ':'')+val(v)).join('\n');
+function narrative(d){return val(d.operative);}
+// The source has a fixed two-line OPERATION box. Preserve the entire entry by
+// moving any overflow into the beginning of the operative narrative.
+function printData(d){
+ const raw=val(d.operation);if(!raw)return d;
+ const ctx=makeCanvas(1).ctx;let lines=raw.split(/\n+/).map(val).filter(Boolean),first=lines.shift()||'',remainder=lines.join('\n');
+ try{fieldMulti(ctx,first,46,326,521,339,'OPERATION',{firstX:111});}
+ catch(err){
+  // Keep a readable portion in the header, not a smaller unreadable font.
+  const words=first.split(/\s+/),prefix=[];
+  font(ctx,10,true);
+  while(words.length&&ctx.measureText([...prefix,words[0]].join(' ')).width<=660)prefix.push(words.shift());
+  if(!prefix.length){prefix.push(first.slice(0,70));words.splice(0,words.length,first.slice(70));}
+  first=prefix.join(' ');remainder=[words.join(' '),remainder].filter(Boolean).join('\n');
+ }
+ if(!remainder)return d;
+ return {...d,operation:first,operative:'Operation (continued):\n'+remainder+'\n\n'+val(d.operative)};
 }
 // Original blank form art, not patient information. Coordinates follow the supplied A4 PDF.
 const W=595.32,H=841.92, FONT='Arial, sans-serif', BODY=10, LEAD=12.7;
@@ -57,6 +66,7 @@ function pagePlan(d,ctx){font(ctx);const details=val(narrative(d));const opLines
  return pages;
 }
 async function renderPages(d){
+ d=printData(d);
  const [first,second]=await Promise.all([asset('procedure-form-1.png'),asset('procedure-form-2.png')]), plan=pagePlan(d,makeCanvas(1).ctx);
  return plan.map((p,i)=>{const {c,ctx}=makeCanvas();ctx.drawImage((p.kind===1?first:second).im,0,0,W,H);if(p.kind===1)overlayHeader(ctx,d);
  font(ctx);p.lines.forEach((line,j)=>ctx.fillText(line,46,(p.kind===1?371.3:58.3)+j*LEAD));
@@ -93,6 +103,7 @@ const tr=(cells,height)=>'<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="'+Math.
 const table=(grid,rs)=>'<w:tbl><w:tblPr><w:tblW w:w="'+grid.reduce((a,b)=>a+b,0)+'" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+grid.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>'+rs.join('')+'</w:tbl>';
 const imageRun='<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="1120000" cy="770000"/><wp:docPr id="1" name="USM logo"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="procedure-logo.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1120000" cy="770000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
 async function makeDOCX(d){
+ d=printData(d);
  // Use the same line plan and validate all fixed-size fields before generating Word.
  const measure=makeCanvas(1).ctx;overlayHeader(measure,d);const plan=pagePlan(d,measure);const {bytes}=await getLogo();
  const header=table([2310,7410],[tr([tc('<w:p>'+imageRun+'</w:p>',2310,{borders:false,pad:80}),tc(para('HOSPITAL UNIVERSITI SAINS MALAYSIA',true,28,{line:322})+para('KAMPUS KESIHATAN, KUBANG KERIAN, KELANTAN',true,27,{line:322})+para('Tel: 09-767 3000',true,28,{line:322}),7410,{borders:false,pad:0})],67)]);

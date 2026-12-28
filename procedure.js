@@ -4,51 +4,98 @@ const groups=root.APSProcedureTemplates, ex=root.APSProcedureExport, config=root
 const host=document.getElementById('procedureRoot');if(!host)return;
 const q=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;};
-const templates=groups.flatMap(g=>g.templates);
-const lookup=id=>templates.find(t=>t.id===id);
+const register=root.APSProcedureRegister;
+const referenceTemplates=groups.flatMap(g=>g.templates).filter(t=>t.type!=='custom');
+// These template titles correspond to supplied dictations. Keep a reference-only option
+// only for genuinely different or missing methods, never substitute a different technique.
+const represented={
+ '0-0':'Cervical Interlaminar Epidural Steroid Injection','0-3':'Thoracic Interlaminar Epidural Steroid Injection','0-5':'Lumbar Interlaminar Epidural Steroid Injection','0-8':'Caudal Epidural Steroid Injection with Catheter',
+ '1-0':'Cervical Facet Intra-Articular Injection','1-2':'Cervical Medial Branch Nerve Blocks','1-4':'Cervical Medial Branch Radiofrequency Ablation','1-7':'Lumbar/Thoracic Medial Branch Nerve Blocks','1-8':'Lumbar/Lumbosacral Medial Branch Radiofrequency Ablation',
+ '2-0':'Sacroiliac Joint Injection with Fluoroscopy','3-0':'Glenohumeral Injection with Fluoroscopy','3-2':'Genicular Nerve Diagnostic Block','3-3':'Genicular Nerve Radiofrequency Ablation','3-6':'Greater Trochanteric Bursa Injection with Fluoroscopy','3-8':'Piriformis Injection with Fluoroscopy',
+ '4-2':'Lumbar Sympathetic Block','4-4':'Ganglion Impar Block with Fluoroscopy'
+};
+const manualReferences=referenceTemplates;
+const cacheKey='apsPublicProcedureTemplatesV1';
+let templateState={items:[],rejected:0}, templateSource='not loaded', templateGeneration=0, selectedTemplate='';
+let genericCached=false;
+try{const raw=localStorage.getItem(cacheKey);if(raw){const parsed=JSON.parse(raw);templateState=register.records(parsed);templateSource='cached public templates';genericCached=true;}}catch(_){}
+
+const lookup=id=>templateState.items.find(t=>t.id===id)||(id.startsWith('reference:')?manualReferences.find(t=>'reference:'+t.id===id):null);
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const fields=[
  ['ward','WAD'],['unit','UNIT'],['date','TARIKH PEMBEDAHAN',true,'date'],['start','MASA MULA','','time'],['end','MASA TAMAT','','time'],
  ['name','NAMA',true,'text','proc-wide'],['rn','No. PEND',true],['ic','No. K/P'],['race','K/ETNIK'],['sex','JANTINA','','select'],['phone','NO. TEL','','tel','proc-wide'],['address','ALAMAT','','area','proc-wide'],
  ['surgeon','SURGEON',true],['assistants','ASSISTANTS'],['anaesthetist','ANAESTHETIST','','text','proc-wide'],['diagnosis','PREOPERATIVE DIAGNOSIS / INDICATION',true,'area','proc-wide'],['operation','OPERATION',true,'area','proc-wide'],
- ['operative','OPERATIVE DETAILS','','area','proc-wide'],['iv','IV medications given during procedure','','area','proc-wide'],['injected','Medications injected','','area','proc-wide'],['local','Local anaesthetic injected','','area','proc-wide'],['prep','Consent / time-out / preparation actually performed','','area','proc-wide'],['ebl','Estimated blood loss'],['complications','Complications / tolerance','','area','proc-wide'],['prePain','Pre-procedure pain score'],['postPain','Post-procedure pain score'],['specimen','SPECIMEN','','text','proc-wide'],['instructions','Post operative instructions / continuation','','area','proc-wide']
+ ['operative','OPERATIVE DETAILS',true,'area','proc-wide'],['specimen','SPECIMEN','','text','proc-wide'],['instructions','Post operative instructions / continuation','','area','proc-wide']
 ];
-let blocks=[], dirty=false, revision=0, epoch=0, token='', tokenExpiry=0, saved=null, busy=false, gisReady=false, gisLoading=false, aborter=null, previewTimer=null;
+let dirty=false, revision=0, epoch=0, token='', tokenExpiry=0, saved=null, busy=false, gisReady=false, gisLoading=false, aborter=null, previewTimer=null;
 const fieldMap=new Map(fields.map(f=>[f[0],f]));
-function inputField(spec,parent){const [key,label,required,type='text',cls='']=spec;const box=el('div','',cls||'');const l=el('label',label+(required?' *':''));let input=el(type==='area'?'textarea':type==='select'?'select':'input');input.id='proc_'+key;l.htmlFor=input.id;input.name=key;input.autocomplete='off';input.spellcheck=false;input.required=!!required;input.maxLength=type==='area'?6000:250;if(type==='select'){['','Male','Female','Other / not documented'].forEach(x=>input.append(new Option(x||'Select',x)));}else if(type!=='area')input.type=type;box.append(l,input);parent.append(box);return input}
+function inputField(spec,parent){const [key,label,required,type='text',cls='']=spec;const box=el('div','',cls||'');const l=el('label',label+(required?' *':''));let input=el(type==='area'?'textarea':type==='select'?'select':'input');input.id='proc_'+key;l.htmlFor=input.id;input.name=key;input.autocomplete='off';input.spellcheck=false;input.required=!!required;input.maxLength=type==='area'?24000:250;if(type==='select'){['','Male','Female','Other / not documented'].forEach(x=>input.append(new Option(x||'Select',x)));}else if(type!=='area')input.type=type;box.append(l,input);parent.append(box);return input}
 function card(title,content){const box=el('section','','card proc-card');const head=el('div','','proc-heading');head.append(el('h3',title));box.append(head,content);return box;}
 function grid(keys){const g=el('div','','proc-grid');keys.forEach(k=>inputField(fieldMap.get(k),g));return g}
 function button(text,fn,secondary=true){const b=el('button',text,'btn'+(secondary?' secondary':''));b.type='button';b.onclick=fn;return b}
 function status(message,error=false){q('procStatus').textContent=message;q('procStatus').dataset.error=String(error);q('procDriveLink').hidden=true;}
 function authorised(){return !!(typeof S!=='undefined'&&S.token&&q('gate').classList.contains('hidden'));}
 function edit(){dirty=true;revision++;q('procReview').checked=false;status('Unsaved changes. Review before exporting or saving.');clearTimeout(previewTimer);q('procPreview').replaceChildren(el('p','Select “Preview” to refresh the operation sheet.','proc-note'));updateButtons();}
-function blockEditor(tid){const t=lookup(tid)||templates.at(-1), b={id:t.id,values:{},technique:'',title:t.type==='custom'?'':t.title};blocks.push(b);paintBlocks();return b}
-function updateOperation(previous){const p=q('proc_operation');const old=previous??'';if(!p.value||p.value===old)p.value=blocks.map(b=>b.title).filter(Boolean).join(' + ');}
-function paintBlocks(){
- const parent=q('procBlocks');parent.replaceChildren();
- blocks.forEach((b,i)=>{
-  const t=lookup(b.id),box=el('div','','proc-block'),head=el('div','','proc-heading');head.append(el('h3','Procedure '+(i+1)));if(blocks.length>1||b.title||b.technique||Object.values(b.values).some(Boolean))head.append(button('Remove',()=>{if(!confirm('Remove this procedure and its entered details?'))return;const old=blocks.map(x=>x.title).filter(Boolean).join(' + ');blocks.splice(i,1);if(!blocks.length)blockEditor(templates.at(-1).id);updateOperation(old);paintBlocks();edit();}));box.append(head);
-  const select=el('select');select.setAttribute('aria-label','Procedure '+(i+1)+' template');groups.forEach(g=>{const opt=el('optgroup');opt.label=g.name;g.templates.forEach(item=>opt.append(new Option(item.title,item.id)));select.append(opt);});select.value=b.id;
-  select.onchange=()=>{if((b.technique||Object.values(b.values).some(Boolean))&&!confirm('Change template and clear this procedure’s entered details?')){select.value=b.id;return;}const old=blocks.map(x=>x.title).filter(Boolean).join(' + ');const nt=lookup(select.value);b.id=nt.id;b.title=nt.type==='custom'?'':nt.title;b.values={};b.technique='';updateOperation(old);paintBlocks();edit()};box.append(select);
-  if(t.url){const ref=el('a','Open source reference ↗','proc-ref');ref.href=t.url;ref.target='_blank';ref.rel='noopener noreferrer';box.append(ref);}else box.append(el('p','No external reference supplied for this template.','proc-note'));
-  const g=el('div','','proc-grid'); const title=el('div','','proc-wide');const titleLabel=el('label','Procedure title (edit level / side / position as needed)');let titleInput=el('input');titleInput.id='proc_title_'+i;titleLabel.htmlFor=titleInput.id;titleInput.value=b.title;titleInput.required=false;titleInput.maxLength=250;titleInput.oninput=()=>{const old=blocks.map(x=>x.title).filter(Boolean).join(' + ');b.title=titleInput.value;updateOperation(old);edit();};title.append(titleLabel,titleInput);g.append(title);
-  t.fields.forEach((label,n)=>{let cell=el('div','','proc-wide');const l=el('label',label),v=el('textarea');v.id='proc_b_'+i+'_'+n;l.htmlFor=v.id;v.rows=2;v.maxLength=3000;v.value=b.values[n]||'';v.placeholder='Document actual findings / actions';v.oninput=()=>{b.values[n]=v.value;edit();};cell.append(l,v);g.append(cell)});
-  let cell=el('div','','proc-wide'),lab=el('label','Technique / narrative'),txt=el('textarea');txt.id='proc_technique_'+i;lab.htmlFor=txt.id;txt.required=false;txt.maxLength=6000;txt.rows=5;txt.value=b.technique;txt.placeholder='Describe the procedure actually performed, including relevant safety checks and findings.';txt.oninput=()=>{b.technique=txt.value;edit()};cell.append(lab,txt);g.append(cell);box.append(g);parent.append(box);
- });
+function paintTemplates(){
+ const select=q('proc_template'),old=selectedTemplate;select.replaceChildren(new Option('Custom / no template',''));
+ const dictations=el('optgroup');dictations.label='Dictation templates — '+templateSource;
+ templateState.items.forEach(t=>dictations.append(new Option(t.title,t.id)));
+ if(dictations.childElementCount)select.append(dictations);
+ else if(templateSource!=='Google Sheets'){const unavailable=new Option(templateSource==='not loaded'?'Loading dictation templates…':'Dictation feed unavailable — refresh when online','__unavailable');unavailable.disabled=true;select.append(unavailable);}
+ const refs=el('optgroup');refs.label='Other procedures — manual documentation';
+ const actual=new Set(templateState.items.map(t=>register.key(t.title)));
+ manualReferences.filter(t=>!actual.has(register.key(t.title))&&(!represented[t.id]||!actual.has(register.key(represented[t.id])))).forEach(t=>refs.append(new Option(t.title,'reference:'+t.id)));
+ if(refs.childElementCount)select.append(refs);
+ if(old&&!Array.from(select.options).some(o=>o.value===old))select.append(new Option('Current draft (template no longer listed)',old));
+ select.value=old;
+ select.title=templateSource==='Google Sheets'?'Updated from APS Google Sheets.':genericCached?'Showing cached public templates; refresh when online.':'Google Sheets templates unavailable; use manual entry and refresh when online.';
 }
-function data(){let d={};for(const [key] of fields)d[key]=q('proc_'+key).value.trim();d.blocks=blocks.map(b=>({title:b.title.trim(),details:lookup(b.id).fields.map((label,n)=>({label,value:b.values[n]||''})),technique:b.technique.trim()})).filter(b=>b.title||b.technique||b.details.some(x=>x.value.trim()));return d}
-function validated(){if(!authorised())throw Error('Unlock APS Rounds first.');if(!q('procForm').reportValidity())throw Error('Complete the required fields.');const d=data();for(const [k,,required] of fields){if(required&&!d[k])throw Error('Complete the required fields.');}if(d.blocks.some(b=>!b.title||(!b.technique&&!b.details.some(x=>x.value.trim()))))throw Error('Complete the actual technique or findings for each selected template, or remove the template.');if(!d.operative&&!d.blocks.length)throw Error('Enter operative details or complete a procedure template.');if(!q('procReview').checked)throw Error('Confirm clinician review before saving, printing or exporting.');return d;}
-function updateButtons(){for(const id of ['procPrint','procDocx','procPdf','procSave','procNew','procAdd'])q(id).disabled=busy; q('procSave').disabled=busy; q('procSave').textContent=busy?'Working…':'Save to Google Drive';}
+async function refreshTemplates(){
+ const generation=++templateGeneration;
+ try{
+  const result=await register.live(config.templateFeedUrl);
+  if(generation!==templateGeneration)return;
+  templateState=result;templateSource='Google Sheets';genericCached=true;paintTemplates();console.info('[APS Procedure] Public template feed loaded: '+result.items.length+' templates.');
+  try{localStorage.setItem(cacheKey,JSON.stringify([['Template name','Pre-operative Diagnosis','Procedure','Medication','Sedation','Complications','Procedure in detail'],...result.items.map(t=>[t.title,t.diagnosis,t.operation,t.medication,t.sedation,t.complications,t.detail])]));}catch(_){}
+  if(result.rejected)status(result.rejected+' incomplete or duplicate template row(s) were skipped. Check the Templates worksheet.',true);
+ }catch(err){
+  if(generation!==templateGeneration)return;
+  templateSource=genericCached?'cached public templates':'feed unavailable';paintTemplates();console.warn('[APS Procedure] Public template feed unavailable; '+templateSource+'.');
+ }
+}
+function chooseTemplate(){
+ const select=q('proc_template'),id=select.value;
+ if(id===selectedTemplate)return;
+ if(!id){selectedTemplate='';edit();return;}
+ const t=lookup(id);if(!t){select.value=selectedTemplate;return;}
+ const targets=['diagnosis','operation','operative'].map(k=>q('proc_'+k));
+ if(targets.some(x=>x.value.trim())&&!confirm('Replace the current diagnosis, operation and operative details with this template? Patient identifiers and team details will be kept.')){select.value=selectedTemplate;return;}
+ const draft=id.startsWith('reference:')?register.note({title:t.title,operation:t.title}):register.note(t);
+ for(const k of ['diagnosis','operation','operative'])q('proc_'+k).value=draft[k];
+ selectedTemplate=id;edit();
+ status('Draft template inserted. Replace every placeholder and verify all medications, actions and outcomes before confirming clinician review.');
+}
+function data(){const d={};for(const [key] of fields)d[key]=q('proc_'+key).value.trim();return d}
+function validated(){
+ if(!authorised())throw Error('Unlock APS Rounds first.');
+ if(!q('procForm').reportValidity())throw Error('Complete the required fields.');
+ const d=data();for(const [k,,required] of fields)if(required&&!d[k])throw Error('Complete the required fields.');
+ if(register.unresolved([d.diagnosis,d.operation,d.operative,d.instructions].join('\n')))throw Error('Replace all template placeholders with the actual case details before exporting.');
+ if(!q('procReview').checked)throw Error('Confirm clinician review before saving, printing or exporting.');
+ return d;
+}
+function updateButtons(){for(const id of ['procPrint','procDocx','procPdf','procSave','procNew'])q(id).disabled=busy; q('procSave').disabled=busy; q('procSave').textContent=busy?'Working…':'Save to Google Drive';}
 function setBusy(b){busy=b;updateButtons()}
-function reset(force=false){if(!force&&dirty&&!confirm('Clear this note and all unsaved details?'))return;epoch++;aborter?.abort();aborter=null;busy=false;token='';tokenExpiry=0;saved=null;blocks=[];q('procForm').reset();q('proc_date').value=today();q('proc_unit').value='Acute Pain Service';q('procReview').checked=false;q('procForm').querySelectorAll('details').forEach(x=>x.open=false);blockEditor(templates.at(-1).id);updateOperation();dirty=false;revision++;q('procPreview').replaceChildren(el('p','Preview the completed note before exporting.','proc-note'));status('New note. Patient information is kept only in this session until you save or export.');updateButtons();}
+function reset(force=false){if(!force&&dirty&&!confirm('Clear this note and all unsaved details?'))return;epoch++;aborter?.abort();aborter=null;busy=false;token='';tokenExpiry=0;saved=null;selectedTemplate='';q('procForm').reset();q('proc_date').value=today();q('proc_unit').value='Acute Pain Service';q('procReview').checked=false;paintTemplates();dirty=false;revision++;q('procPreview').replaceChildren(el('p','Preview the completed note before exporting.','proc-note'));status('New note. Patient information is kept only in this session until you save or export.');updateButtons();}
 function build(){
  const h=el('div','','proc-layout'),form=el('form');form.id='procForm';form.autocomplete='off';form.onsubmit=e=>e.preventDefault();
  const identity=el('div','','proc-identity');const left=grid(['ward','unit','date','start','end']);left.classList.add('proc-left');const right=grid(['name','rn','ic','race','sex','phone','address']);identity.append(left,right);
  form.append(card('CATATAN PEMBEDAHAN — patient details',identity));
- form.append(card('Operation',grid(['surgeon','assistants','anaesthetist','diagnosis','operation'])));
- const details=el('div');details.append(grid(['operative']));const tip=el('p','Enter a complete free-text operative note, use one or more procedure templates below, or combine both. All entries print inside the same operative-details box.','proc-note');details.append(tip);
- const proc=el('details','','proc-optional');proc.append(el('summary','Procedure templates'));const note=el('p','Select a template and document the actual intervention. Reference examples are not prescriptions or pre-verified records.','proc-note');proc.append(note);const bs=el('div');bs.id='procBlocks';proc.append(bs);const add=button('+ Add another procedure',()=>{const old=blocks.map(b=>b.title).filter(Boolean).join(' + ');blockEditor(templates.at(-1).id);updateOperation(old);edit()});add.id='procAdd';proc.append(add);details.append(proc);
- const meds=el('details','','proc-optional');meds.append(el('summary','Optional medications, safety checks and pain scores'),grid(['iv','injected','local','prep','ebl','complications','prePain','postPain']));details.append(meds);form.append(card('Operative details',details));
+ const operation=grid(['surgeon','assistants','anaesthetist']);
+ const templateBox=el('div','','proc-wide');const templateLabel=el('label','Procedure templates');const select=el('select');select.id='proc_template';templateLabel.htmlFor=select.id;select.onchange=chooseTemplate;templateBox.append(templateLabel,select);operation.append(templateBox);
+ ['diagnosis','operation'].forEach(key=>inputField(fieldMap.get(key),operation));form.append(card('Operation',operation));
+ const details=grid(['operative']);form.append(card('Operative details',details));
  form.append(card('Specimen',grid(['specimen'])));
  const second=grid(['instructions']);second.append(el('p','The second page provides space for additional details and post-operative instructions. Surgeon is copied from page 1; signature remains blank for signing.','proc-note proc-wide'));form.append(card('Continuation & signature (page 2)',second));
  const confirmLabel=el('label','','proc-confirm');const check=el('input');check.id='procReview';check.type='checkbox';confirmLabel.append(check,el('span','I have reviewed the patient identity, procedure details, medicines, findings and post-operative instructions. This reflects the actual procedure performed.'));form.append(card('Clinician review',confirmLabel));
@@ -56,7 +103,7 @@ function build(){
  for(const [id,label,fn,secondary] of [['procPreviewBtn','Preview',preview,true],['procSave','Save to Google Drive',save,false],['procPrint','Print',()=>localExport('print'),true],['procDocx','Save DOCX',()=>localExport('docx'),true],['procPdf','Save PDF',()=>localExport('pdf'),true],['procNew','New / Clear',()=>reset(),true]]){const b=button(label,fn,secondary);b.id=id;actions.append(b)}
  tools.append(actions);const st=el('p','','proc-status');st.id='procStatus';st.setAttribute('role','status');st.setAttribute('aria-live','polite');const driveLink=el('a','Open saved file in Google Drive ↗','proc-ref');driveLink.id='procDriveLink';driveLink.target='_blank';driveLink.rel='noopener noreferrer';driveLink.hidden=true;tools.append(st,driveLink);out.append(card('Document actions',tools));
  const p=el('div','','proc-preview');p.id='procPreview';out.append(card('Operation sheet preview',p));h.append(form,out);host.append(h);
- form.addEventListener('input',e=>{if(e.target.id==='procReview'||e.target.id.startsWith('proc_b_')||e.target.id.startsWith('proc_title_')||e.target.id.startsWith('proc_technique_'))return;edit()});form.addEventListener('change',e=>{if(e.target.id==='procReview')return;if(e.target.tagName==='SELECT'&&e.target.id.startsWith('proc_'))edit();});
+ form.addEventListener('input',e=>{if(e.target.id==='procReview'||e.target.id==='proc_template')return;edit()});form.addEventListener('change',e=>{if(e.target.id==='procReview'||e.target.id==='proc_template')return;if(e.target.tagName==='SELECT'&&e.target.id.startsWith('proc_'))edit();});
  reset(true);
 }
 async function preview(){if(!authorised())return status('Unlock APS Rounds first.',true);const e=epoch,r=revision;try{const pages=await ex.renderPages(data());if(e!==epoch||r!==revision)return;q('procPreview').replaceChildren(...pages);status('Preview generated. Check all details against the clinical record.');}catch(err){status(err.message,true)}}
@@ -80,6 +127,6 @@ async function save(){
  if(e!==epoch)return;saved={id:result.id,rn:d.rn,rev};dirty=revision!==rev;status('Saved to APS Google Drive: '+meta.name+(dirty?' · Newer changes are not yet saved.':''));q('procDriveLink').href='https://drive.google.com/open?id='+encodeURIComponent(result.id);q('procDriveLink').hidden=false;
  }catch(err){if(e===epoch){if(uploadStarted&&!saved?.id)saved={uncertain:true,rn:d.rn};status((uploadStarted?'Upload outcome may be uncertain. Check Google Drive before retrying. ':'')+err.message,true)}}finally{if(e===epoch){aborter=null;setBusy(false)}}
 }
-build();root.APSProcedure={clear(){reset(true)},enter(){loadGIS()},dirty(){return dirty}};
+build();refreshTemplates();root.APSProcedure={clear(){reset(true)},enter(){loadGIS();refreshTemplates()},dirty(){return dirty}};
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 })(window);
