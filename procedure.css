@@ -22,3 +22,12 @@
 .v33-tabs[aria-label="Tools categories"] button{white-space:normal;min-width:0;padding:8px 3px;font-size:clamp(10px,2.9vw,13px)}
 @media(min-width:750px){#viewProcedure .proc-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}#viewProcedure .proc-output{position:sticky;top:84px}}
 @media(max-width:480px){#viewProcedure .proc-card{padding:12px}#viewProcedure .proc-grid{gap:9px}#viewProcedure .proc-grid .proc-mobile-wide{grid-column:1/-1}}
+/* Mirror the form's two-column identity panel. */
+#viewProcedure .proc-identity{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.24fr);gap:14px}
+#viewProcedure .proc-left{grid-template-columns:minmax(0,1fr)}
+#viewProcedure .proc-optional{border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:10px}
+#viewProcedure .proc-optional>summary{font-weight:700;cursor:pointer;font-size:13px;color:var(--text)}
+#viewProcedure .proc-optional[open]>summary{margin-bottom:12px}
+#viewProcedure #proc_operative{min-height:230px;line-height:1.5}
+#viewProcedure #proc_instructions{min-height:150px}
+@media(max-width:600px){#viewProcedure .proc-identity{grid-template-columns:1fr}}
