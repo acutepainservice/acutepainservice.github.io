@@ -33,3 +33,16 @@
 @media(max-width:600px){#viewProcedure .proc-identity{grid-template-columns:1fr}}
 #viewProcedure #proc_operative{min-height:340px;line-height:1.5}
 #viewProcedure #proc_operation,#viewProcedure #proc_diagnosis{min-height:80px}
+
+#viewProcedure .proc-saved-actions[hidden]{display:none!important}
+#viewProcedure .proc-saved-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+#viewProcedure .proc-saved-actions .proc-ref{margin:0;padding:8px 2px;min-height:36px;display:inline-flex;align-items:center}
+#viewProcedure .proc-saved-actions .proc-note{flex-basis:100%;margin:0}
+#viewProcedure .proc-template-dialog{width:min(580px,calc(100% - 24px));max-height:90dvh;overflow:auto;padding:18px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:14px;margin:auto}
+#viewProcedure .proc-template-dialog::backdrop{background:#0008}
+#viewProcedure .proc-template-dialog h3{margin-bottom:8px;font-size:18px}
+#viewProcedure .proc-template-dialog .proc-template-field{margin-top:10px}
+#viewProcedure .proc-template-dialog input[readonly]{background:var(--surface2)}
+#viewProcedure .proc-template-dialog .proc-confirm{margin-top:14px}
+#viewProcedure .proc-template-status{font-size:13px;color:var(--muted);overflow-wrap:anywhere;margin:8px 0}
+#viewProcedure #procTpl_detail{min-height:140px}

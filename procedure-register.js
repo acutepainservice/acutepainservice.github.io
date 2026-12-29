@@ -28,10 +28,10 @@ function records(rows){
   const [title,diagnosis,operation,medication,sedation,complications,detail]=cols.map(i=>clean(row[i]));
   if(!title){if(row.some(x=>clean(x)))rejected++;continue;}
   const id='sheet:'+key(title);
-  if(seen.has(id)||title.length>250||diagnosis.length>12000||operation.length>12000||[medication,sedation,complications,detail].some(s=>s.length>24000)||!operation||!detail){rejected++;continue;}
+  if(seen.has(id)||title.length>250||diagnosis.length>12000||operation.length>12000||[medication,sedation,complications,detail].some(s=>s.length>24000)||!operation){rejected++;continue;}
   seen.add(id);out.push({id,title,diagnosis,operation,medication,sedation,complications,detail});
  }
- return {items:out,rejected};
+ out.sort((a,b)=>a.title.localeCompare(b.title,'en',{sensitivity:'base'}));return {items:out,rejected};
 }
 function note(t){
  if(!t)return {diagnosis:'',operation:'',operative:''};
