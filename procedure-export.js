@@ -77,7 +77,7 @@ async function renderPages(d){
  if(p.kind!==1){
   // Add the identity on continuation pages to keep detached pages attributable.
   if(i>1){font(ctx,9,true);ctx.fillText('No. PEND: '+val(d.rn)+'  |  '+val(d.name)+'  |  Page '+(i+1)+' / '+plan.length,46,37,474);}
-  if(p.kind===2||i===plan.length-1)fieldLine(ctx,d.surgeon,101,781.9,302,'SURGEON');
+  if(p.kind===2||i===plan.length-1)fieldLine(ctx,d.signedBy,101,781.9,302,'Signed by');
  }
  return c;});
 }
@@ -109,7 +109,7 @@ const imageRun='<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="
 async function makeDOCX(d){
  d=printData(d);
  // Use the same line plan and validate all fixed-size fields before generating Word.
- const measure=makeCanvas(1).ctx;overlayHeader(measure,d);const plan=pagePlan(d,measure);const {bytes}=await getLogo();
+ const measure=makeCanvas(1).ctx;overlayHeader(measure,d);fieldLine(measure,d.signedBy,101,781.9,302,'Signed by');const plan=pagePlan(d,measure);const {bytes}=await getLogo();
  const header=table([2310,7410],[tr([tc('<w:p>'+imageRun+'</w:p>',2310,{borders:false,pad:80}),tc(para('HOSPITAL UNIVERSITI SAINS MALAYSIA',true,28,{line:322})+para('KAMPUS KESIHATAN, KUBANG KERIAN, KELANTAN',true,27,{line:322})+para('Tel: 09-767 3000',true,28,{line:322}),7410,{borders:false,pad:0})],67)]);
  const title=paraRuns(run('CATATAN PEMBEDAHAN (',true,24)+run('Operation sheet)',true,24,true),{line:293,indent:630});
  const L=4326,R=5394,F=L+R,SIDE=340;const sidebar=(first=false)=>tc(first?para('CATATAN PEMBEDAHAN',true,28,{align:'center'}):para(''),SIDE,{borders:false,merge:first?'restart':'continue',dir:first?'tbRl':'',center:true,pad:0});
@@ -129,7 +129,7 @@ async function makeDOCX(d){
  for(let i=1;i<plan.length;i++){
   const p=plan[i],last=i===plan.length-1;
   body+=para(i>1?'No. PEND: '+val(d.rn)+'  |  '+val(d.name)+'  |  Page '+(i+1)+' / '+plan.length:'',false,i>1?18:2,{line:i>1?178:168,pageBreak:true});
-  body+=table([5330,4390],[tr([tc(para(p.heading,false,20,{line:254})+para(p.lines.join('\n'),false,19,{line:254}),9720,{span:2})],723.5),tr([tc(field('SURGEON:',p.kind===2||last?d.surgeon:''),5330),tc(para('SIGNATURE:',false,20),4390)],33.5)]);
+  body+=table([5330,4390],[tr([tc(para(p.heading,false,20,{line:254})+para(p.lines.join('\n'),false,19,{line:254}),9720,{span:2})],723.5),tr([tc(field('SURGEON:',p.kind===2||last?d.signedBy:''),5330),tc(para('SIGNATURE:',false,20),4390)],33.5)]);
  }
  return zip({
  '[Content_Types].xml':X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
