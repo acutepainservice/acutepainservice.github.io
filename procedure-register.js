@@ -22,20 +22,22 @@ function records(rows){
  if(!Array.isArray(rows)||!rows.length||rows.length>1002)throw Error('Unexpected template register size.');
  const header=rows[0].map(key), cols=HEADERS.map(h=>header.indexOf(key(h)));
  if(cols.some(i=>i<0)||new Set(cols).size!==cols.length)throw Error('Template register headings do not match. Do not rename header cells.');
+ const instructionCol=header.indexOf(key('POST OPERATIVE INSTRUCTION'));
  const seen=new Set(), out=[];let rejected=0;
  for(const row of rows.slice(1)){
   if(!Array.isArray(row))continue;
   const [title,diagnosis,operation,medication,sedation,complications,detail]=cols.map(i=>clean(row[i]));
   if(!title){if(row.some(x=>clean(x)))rejected++;continue;}
+  const instructions=instructionCol<0?'':clean(row[instructionCol]);
   const id='sheet:'+key(title);
-  if(seen.has(id)||title.length>250||diagnosis.length>12000||operation.length>12000||[medication,sedation,complications,detail].some(s=>s.length>24000)||!operation){rejected++;continue;}
-  seen.add(id);out.push({id,title,diagnosis,operation,medication,sedation,complications,detail});
+  if(seen.has(id)||title.length>250||diagnosis.length>12000||operation.length>12000||[medication,sedation,complications,detail,instructions].some(s=>s.length>24000)||!operation){rejected++;continue;}
+  seen.add(id);out.push({id,title,diagnosis,operation,medication,sedation,complications,detail,instructions});
  }
  out.sort((a,b)=>a.title.localeCompare(b.title,'en',{sensitivity:'base'}));return {items:out,rejected};
 }
 function note(t){
- if(!t)return {diagnosis:'',operation:'',operative:''};
- return {diagnosis:t.diagnosis||'',operation:t.operation||t.title,operative:[
+ if(!t)return {diagnosis:'',operation:'',operative:'',instructions:''};
+ return {diagnosis:t.diagnosis||'',operation:t.operation||t.title,instructions:t.instructions||'',operative:[
   'Medication: '+(t.medication||'[Enter actual medication or none]'),
   'Sedation: '+(t.sedation||'[Enter actual sedation or none]'),
   'Complications: '+(t.complications||'[Enter actual complications or none]'),

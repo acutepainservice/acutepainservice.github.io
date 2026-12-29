@@ -19,7 +19,7 @@ const fields=[
 ];
 let dirty=false, revision=0, epoch=0, noteKey='', attemptRN='', saved=null, busy=false, aborter=null, previewTimer=null;
 const fieldMap=new Map(fields.map(f=>[f[0],f]));
-function inputField(spec,parent){const [key,label,required,type='text',cls='']=spec;const box=el('div','',cls||'');const l=el('label',label+(required?' *':''));let input=el(type==='area'?'textarea':type==='select'?'select':'input');input.id='proc_'+key;l.htmlFor=input.id;input.name=key;input.autocomplete='off';input.spellcheck=false;input.required=!!required;input.maxLength=type==='area'?24000:250;if(type==='select'){['','Male','Female','Other / not documented'].forEach(x=>input.append(new Option(x||'Select',x)));}else if(type!=='area')input.type=type;box.append(l,input);parent.append(box);return input}
+function inputField(spec,parent){const [key,label,required,type='text',cls='']=spec;const box=el('div','',cls||'');const l=el('label',label+(required?' *':''));let input=el(type==='area'?'textarea':type==='select'?'select':'input');input.id='proc_'+key;l.htmlFor=input.id;input.name=key;input.autocomplete='off';input.spellcheck=false;input.required=!!required;input.maxLength=type==='area'?24000:250;if(type==='select'){const blank=new Option('Select','',true,true);blank.disabled=true;input.append(blank,new Option('Lelaki','Lelaki'),new Option('Perempuan','Perempuan'));}else if(type!=='area')input.type=type;box.append(l,input);parent.append(box);return input}
 function card(title,content){const box=el('section','','card proc-card');const head=el('div','','proc-heading');head.append(el('h3',title));box.append(head,content);return box;}
 function grid(keys){const g=el('div','','proc-grid');keys.forEach(k=>inputField(fieldMap.get(k),g));return g}
 function button(text,fn,secondary=true){const b=el('button',text,'btn'+(secondary?' secondary':''));b.type='button';b.onclick=fn;return b}
@@ -33,7 +33,7 @@ function renderSavedActions(){
  else link.removeAttribute('href');
 }
 function downloadSaved(){if(!saved||!authorised())return;ex.download(saved.blob,saved.filename);}
-const templateSpecs=[['operation','Procedure / operation'],['diagnosis','Pre-operative diagnosis'],['medication','Medication'],['sedation','Sedation'],['complications','Complications'],['detail','Procedure in detail']];
+const templateSpecs=[['operation','Procedure / operation'],['diagnosis','Pre-operative diagnosis'],['medication','Medication'],['sedation','Sedation'],['complications','Complications'],['detail','Procedure in detail'],['instructions','POST OPERATIVE INSTRUCTION']];
 function splitOperative(text){
  const fields={medication:'',sedation:'',complications:'',detail:''};
  const labels={medication:'medication',sedation:'sedation',complications:'complications','procedure in detail':'detail'};
@@ -51,15 +51,15 @@ function templateContainsIdentity(t){
  if(/\b\d{6}-?\d{2}-?\d{4}\b|\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|\b(?:RN|MRN|No\.\s*PEND|No\.\s*K\/P|patient name)\s*:\s*[A-Z0-9-]+|\b(?:19|20)\d{2}[-/]\d{1,2}[-/]\d{1,2}\b|\b\d{1,2}[-/]\d{1,2}[-/](?:19|20)\d{2}\b|\b0(?:1[0-9])[- ]?\d{7,8}\b/i.test(plain))return true;
  return [d.name,d.rn,d.ic,d.phone,d.address].some(v=>{const x=normalize(v);return x.length>=5&&normalized.includes(x)});
 }
-function refreshTemplateName(){q('procTplName').value=genericTitle(q('procTpl_operation').value);}
+function defaultTemplateName(operation){q('procTplName').value=genericTitle(operation).slice(0,250);}
 function closeTemplateDialog(){const dlg=q('procTemplateDialog');if(!dlg)return;if(dlg.open)dlg.close();q('procTplForm').reset();q('procTplStatus').textContent='';}
 function buildTemplateDialog(){
  const dlg=el('dialog','','proc-template-dialog');dlg.id='procTemplateDialog';dlg.setAttribute('aria-labelledby','procTplHeading');
  const form=el('form');form.id='procTplForm';form.autocomplete='off';
  const h=el('h3','Save as template');h.id='procTplHeading';form.append(h,el('p','This template will appear in the public generic template register. Remove names, RN, dates, contact details and all patient-specific findings; use placeholders where appropriate.','proc-note'));
- const title=el('input');title.id='procTplName';title.readOnly=true;const label=el('label','Template name (from Procedure / operation)');label.htmlFor=title.id;form.append(label,title);
- for(const [key,name] of templateSpecs){const box=el('div','','proc-template-field');const l=el('label',name);const a=el('textarea');a.id='procTpl_'+key;a.required=key==='operation';a.maxLength=key==='operation'?250:key==='diagnosis'?12000:24000;l.htmlFor=a.id;box.append(l,a);form.append(box)}
- form.addEventListener('input',e=>{if(e.target.id==='procTplConfirm')return;refreshTemplateName();q('procTplConfirm').checked=false;q('procTplStatus').textContent='';});
+ const title=el('input');title.id='procTplName';title.required=true;title.maxLength=250;title.autocomplete='off';const label=el('label','Template name');label.htmlFor=title.id;form.append(label,title);
+ for(const [key,name] of templateSpecs){const box=el('div','','proc-template-field');const l=el('label',name);const a=el('textarea');a.id='procTpl_'+key;a.required=key==='operation';a.maxLength=['operation','diagnosis'].includes(key)?12000:24000;l.htmlFor=a.id;box.append(l,a);form.append(box)}
+ form.addEventListener('input',e=>{if(e.target.id==='procTplConfirm')return;q('procTplConfirm').checked=false;q('procTplStatus').textContent='';});
  const confirmLabel=el('label','','proc-confirm'),check=el('input');check.id='procTplConfirm';check.type='checkbox';confirmLabel.append(check,el('span','I confirm this template contains only generic, patient-free information and may be published in the public template feed.'));form.append(confirmLabel);
  const st=el('p','','proc-template-status');st.id='procTplStatus';st.setAttribute('role','status');form.append(st);
  const buttons=el('div','','proc-actions');const cancel=button('Cancel',closeTemplateDialog);cancel.id='procTplCancel';const saveButton=button('Add to template sheet',submitTemplate,false);saveButton.id='procTplSubmit';buttons.append(cancel,saveButton);form.append(buttons);
@@ -67,16 +67,16 @@ function buildTemplateDialog(){
 }
 function openTemplateDialog(){
  if(!authorised())return status('Unlock APS Rounds first.',true);if(busy)return;
- const d=data();const t={operation:d.operation,diagnosis:d.diagnosis,...splitOperative(d.operative)};
+ const d=data();const t={operation:d.operation,diagnosis:d.diagnosis,instructions:d.instructions,...splitOperative(d.operative)};
  for(const [k] of templateSpecs)q('procTpl_'+k).value=t[k]||'';
- refreshTemplateName();q('procTplConfirm').checked=false;q('procTplStatus').textContent='';q('procTemplateDialog').showModal();
+ defaultTemplateName(t.operation);q('procTplConfirm').checked=false;q('procTplStatus').textContent='';q('procTemplateDialog').showModal();
 }
 async function submitTemplate(){
  const error=msg=>{q('procTplStatus').textContent=msg};if(busy||!q('procTemplateDialog').open)return;
  if(!q('procTplForm').reportValidity())return;
  const t={};for(const [k] of templateSpecs)t[k]=q('procTpl_'+k).value.trim();
- const title=genericTitle(t.operation);
- if(!title||title.length>250)return error('Enter a procedure name of at most 250 characters. All other template fields are optional.');
+ const title=genericTitle(q('procTplName').value);t.title=title;
+ if(!title||title.length>250||!t.operation)return error('Enter a template name of at most 250 characters and a procedure. Other template fields are optional.');
  if(templateContainsIdentity(t))return error('Possible patient identifiers detected. Remove them before saving.');
  if(!q('procTplConfirm').checked)return error('Confirm that the template is patient-free.');
  const e=epoch;setBusy(true);q('procTplSubmit').disabled=true;q('procTplCancel').disabled=true;error('Adding template to Google Sheets…');
@@ -110,14 +110,14 @@ async function procedureRequest(action,data={},signal){
 function applyTemplateRows(rows){
  templateState=register.records(rows);templateSource='Google Sheets';genericCached=true;paintTemplates();cacheTemplates();
 }
-function cacheTemplates(){try{localStorage.setItem(cacheKey,JSON.stringify([['Template name','Pre-operative Diagnosis','Procedure','Medication','Sedation','Complications','Procedure in detail'],...templateState.items.map(t=>[t.title,t.diagnosis,t.operation,t.medication,t.sedation,t.complications,t.detail])]));}catch(_){}}
+function cacheTemplates(){try{localStorage.setItem(cacheKey,JSON.stringify([['Template name','Pre-operative Diagnosis','Procedure','Medication','Sedation','Complications','Procedure in detail','POST OPERATIVE INSTRUCTION'],...templateState.items.map(t=>[t.title,t.diagnosis,t.operation,t.medication,t.sedation,t.complications,t.detail,t.instructions])]));}catch(_){}}
 async function refreshTemplates(){
  const generation=++templateGeneration;
  try{
   const result=await register.live(config.templateFeedUrl);
   if(generation!==templateGeneration)return;
   // Published CSV may lag a just-written row. Retain its confirmed response until the feed catches up.
-  const items=new Map(result.items.map(t=>[t.id,t]));for(const [id,entry] of recentTemplateRows){if(items.has(id)||entry.expires<Date.now())recentTemplateRows.delete(id);else items.set(id,entry.template)}
+  const items=new Map(result.items.map(t=>[t.id,t]));for(const [id,entry] of recentTemplateRows){if(entry.expires<Date.now()||(items.has(id)&&JSON.stringify(items.get(id))===JSON.stringify(entry.template)))recentTemplateRows.delete(id);else items.set(id,entry.template)}
   templateState={...result,items:[...items.values()].sort((a,b)=>a.title.localeCompare(b.title,'en',{sensitivity:'base'}))};
   templateSource='Google Sheets';genericCached=true;paintTemplates();cacheTemplates();
  }catch(err){
@@ -130,10 +130,10 @@ function chooseTemplate(){
  if(id===selectedTemplate)return;
  if(!id){selectedTemplate='';edit();return;}
  const t=lookup(id);if(!t){select.value=selectedTemplate;return;}
- const targets=['diagnosis','operation','operative'].map(k=>q('proc_'+k));
- if(targets.some(x=>x.value.trim())&&!confirm('Replace the current diagnosis, operation and operative details with this template? Patient identifiers and team details will be kept.')){select.value=selectedTemplate;return;}
+ const targets=['diagnosis','operation','operative','instructions'].map(k=>q('proc_'+k));
+ if(targets.some(x=>x.value.trim())&&!confirm('Replace the current diagnosis, operation, operative details and post-operative instructions with this template? Patient identifiers and team details will be kept.')){select.value=selectedTemplate;return;}
  const draft=register.note(t);
- for(const k of ['diagnosis','operation','operative'])q('proc_'+k).value=draft[k];
+ for(const k of ['diagnosis','operation','operative','instructions'])q('proc_'+k).value=draft[k];
  selectedTemplate=id;edit();
  status('Template inserted. Replace every placeholder with actual case details before saving.');
 }
